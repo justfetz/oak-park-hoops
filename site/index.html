@@ -1,415 +1,104 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Oak Park Hoops — Data‑Driven, Handles‑First Training</title>
-  <meta name="description" content="Local, data‑driven basketball training in Oak Park. Handles‑first approach with weekly growth charts for shooting %, sprint times, and vertical. Join the interest list." />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2327ae60'/><text x='50' y='60' font-size='50' text-anchor='middle' fill='white'>🏀</text></svg>">
-  <style>
-    :root{
-      --ink:#1f2937; --ink-2:#374151; --ink-3:#6b7280; --bg:#ffffff; --panel:#ffffff;
-      --brand:#111827; --accent:#10B981; --line:#e5e7eb; --chip:#f3f4f6; --shadow:0 10px 30px rgba(0,0,0,.05);
-    }
-    *{box-sizing:border-box}
-    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; color:var(--ink); background:var(--bg); }
-    header { padding:28px 16px 20px; background:var(--brand); color:#fff; text-align:center; }
-    header .slogan { font-size:1.5rem; color:var(--accent); margin:8px 0; font-style:italic; }
-    .hero-ctas { margin: 10px 0 0; display:flex; align-items:center; gap:12px; flex-wrap:wrap; justify-content:center }
-    .pill { background:#111827; color:#10B981; border:1px solid #0f172a; padding:6px 14px; border-radius:50px; font-weight:700; font-size:.95rem; white-space:nowrap }
-    .btn { display:inline-block; padding:10px 14px; border-radius:10px; text-decoration:none; font-weight:800 }
-    .btn-primary { background:#10B981; color:#111827 }
-    .btn-ghost { background:#fff; color:#111827; border:1px solid #e5e7eb }
-
-    main { padding:24px 16px; max-width: 920px; margin: 0 auto; }
-    h1,h2,h3 { margin:0 0 8px; }
-    h2 { font-size: clamp(1.25rem, 2vw + 1rem, 1.75rem); display:flex; align-items:center; gap:.5rem }
-    h2 .tag { font-size:1.1rem; background:var(--chip); border:1px solid var(--line); padding:.15rem .5rem; border-radius:999px; color:var(--ink-2)}
-    p { line-height:1.55; color:var(--ink-2) }
-    a { color:#2563eb; }
-
-    /* Card */
-    .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; box-shadow:var(--shadow) }
-
-    /* Grid */
-    .grid { display:grid; gap:12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-
-    /* Form / iframes */
-    .form-wrap { margin-top: 16px; }
-    .responsive-iframe-container { position: relative; padding-bottom: 150%; height: 0; overflow: hidden; }
-    .responsive-iframe-container iframe { position: absolute; inset:0; width: 100%; height: 100%; border: 0; }
-
-    /* Plan switcher + timeline */
-    .plan-tab { border:1px solid var(--line); background:#fff; padding:.5rem .75rem; border-radius:.65rem; cursor:pointer; }
-    .plan-tab[aria-pressed="true"]{ background:var(--brand); color:#fff; border-color:var(--brand); }
-    .plan { margin:1rem 0; }
-    .timeline { display:flex; gap:4px; height:36px; margin:.75rem 0 1rem; }
-    .timeline > div {
-      flex: 0 0 auto; width: var(--w); background:#eef2ff; border:1px solid #e0e7ff; border-radius:8px;
-      display:flex; align-items:center; justify-content:center; font-size:.8rem; color:#3730a3; padding:0 .4rem;
-    }
-    .timeline > div span { pointer-events:none; user-select:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-
-    footer { margin-top:32px; padding:16px; background:var(--brand); color:#e5e7eb; text-align:center; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oak Park Hoops</title>
+<meta name="description" content="NBA questions answered with data anyone can check: findings, answered questions with their SQL, and the pipeline behind them. Oak Park Hoops also publishes a free youth basketball curriculum.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231D6A43'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23FBFCF9' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/site.css">
 </head>
 <body>
-<header style="background:#111827; color:#fff; padding:3rem 1rem; text-align:center;">
-  <h1 style="font-size:2rem; font-weight:800;">Oak Park Hoops</h1>
-  <p style="font-size:1.25rem; font-style:italic; color:#10B981; margin-top:0.25rem;">
-    Basketball + IQ + life skills.
-  </p>
-  <p style="max-width:600px; margin:0.5rem auto 1.5rem; color:#9CA3AF;">
-    Local, data-driven, fun way to learn basketball. Handles-first. Weekly progress snapshots for parents.
-  </p>
-  <p style="margin: 10px 0 0; display:flex; align-items:center; gap:12px; flex-wrap:wrap; justify-content:center;">
-    <span style="background:#111827; color:#10B981; border:1px solid #0f172a; padding:6px 14px; border-radius:50px; font-weight:700; font-size:.95rem; white-space:nowrap;">
-      🏀 Now Building the 2025 Founders Cohort
-    </span>
-    <a href="#interest" style="background:#10B981; color:#111827; padding:10px 14px; border-radius:10px; text-decoration:none; font-weight:800;">
-      Join Interest
-    </a>
-    <a href="/progress_report.html" style="background:#fff; color:#111827; border:1px solid #e5e7eb; padding:10px 14px; border-radius:10px; text-decoration:none; font-weight:800;">
-      View Growth Charts
-    </a>
-  </p>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <div class="wrap masthead-row">
+    <a class="wordmark" href="index.html">Oak Park Hoops</a>
+    <nav aria-label="Site">
+      <ul>
+        <li><a href="findings/index.html">Findings</a></li>
+        <li><a href="visuals/index.html">Visuals</a></li>
+        <li><a href="ask.html">Ask the data</a></li>
+        <li><a href="how-its-built.html">How it's built</a></li>
+        <li class="nav-apart"><a href="curriculum/index.html">Youth curriculum</a></li>
+      </ul>
+    </nav>
+  </div>
 </header>
-
-
-  <main>
-    <!-- INTRO -->
-    <section id="intro" style="margin-bottom:2rem" class="card">
-      <h2><span aria-hidden="true">📣</span> About Oak Park Hoops  <span class="tag">early stage</span></h2>
-      <h3>Come Dribble With Us!</h3>
-      <p><strong>Simple overview:</strong> We teach basketball to kids of all ages so they gain the confidence for team play and feel ready to join local leagues. We are building a simple, parent‑friendly program that uses basketball to grow life skills. Kids get a fun, positive, <strong>drop‑off</strong> experience—see you in a couple hours—while they develop confidence, focus, and teamwork.</p>
-      <div class="grid">
-        <div>
-          <h3><span aria-hidden="true">🏀</span> What we teach</h3>
-          <p>We teach <strong>fundamentals</strong> first—ball‑handling (<strong>handles</strong>), footwork, passing, shooting form—then reinforce with passing games, small‑sided play, and classroom moments like “reading a defense.”
-          <em>Sample weekly concept:</em> shot mechanics fundamentals (grip, guide hand, release), off‑hand finishing, and guard play concepts.</p>
-        </div>
-        <div>
-          <h3><span aria-hidden="true">📋</span> How kids learn</h3>
-          <p>Fun & engaging: learn history, chart a player’s game, understand how rosters are built, and learn the <em>why</em> behind decisions. We study how top programs teach the point guard role—decision‑making, pace, leadership—and bring that value to our sessions.</p>
-        </div>
-        <div>
-          <h3><span aria-hidden="true">🦘</span> Athletic work</h3>
-          <p>Age‑appropriate fitness plus <strong>mini‑games, contests, and walk‑throughs</strong> to build coordination and confidence. Includes light <strong>jump training</strong>, stretching, and cool‑downs to protect growing bodies.</p>
-        </div>
+<main id="main">
+  <section class="wrap hero">
+    <div class="hero-text">
+      <dl class="fields">
+        <div><dt>Question</dt><dd>No. 1</dd></div>
+        <div><dt>Data through</dt><dd>Dec. 26, 2026</dd></div>
+        <div><dt>Defenses</dt><dd>30</dd></div>
+      </dl>
+      <h1>Chicago allows the fewest threes in the NBA. Where do the shots go?</h1>
+      <p class="answer">To the rim. Opponents take <strong>31.2%</strong> of their shots within three feet against the Bulls, the most against any defense, and score <strong>54.8</strong> points in the paint a game.</p>
+      <p class="actions"><a class="btn" href="findings/chicago-rim.html">Read the finding</a><a class="btn btn-quiet" href="ask.html">Ask the data</a></p>
+    </div>
+    <figure class="plot">
+      <div class="legend" aria-hidden="true">
+        <span><i class="is-flag"></i>Chicago</span>
+        <span><i class="is-named"></i>Three teams for comparison</span>
+        <span><i></i>Other defenses</span>
+        <span><i class="is-avg"></i>Average of 30 teams</span>
       </div>
-      <p><strong>Contact:</strong> <a href="mailto:hello@oakparkhoops.com">hello@oakparkhoops.com</a></p>
-    </section>
+      <div class="plot-canvas" data-oph-scatter></div>
+      <figcaption>Each dot is one defense. Farther left means fewer threes allowed. Higher means more shots allowed at the rim. Hover or tap a dot to see the team.</figcaption>
+    </figure>
+  </section>
 
-    <!-- HANDLES FIRST 
-    <section id="handles-first" class="card" style="margin:2rem 0">
-      <h2><span aria-hidden="true">🧰</span> Handles First: Ball Control Above All</h2>
-      <p style="margin:.25rem 0 1rem;color:#374151">
-        Confident players touch the ball more. We build <strong>ball control</strong> first so decision‑making and shooting improvements stick.
-      </p>
-      <div class="grid">
-        <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px">
-          <div style="font-size:.9rem;color:#6b7280">30‑second Tests</div>
-          <div style="font-weight:800">Knee Pounds RH/LH • Crossovers</div>
-          <div style="font-size:.85rem;color:#6b7280">Goal: smooth, eyes‑up control at speed</div>
-        </div>
-        <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px">
-          <div style="font-size:.9rem;color:#6b7280">Transfer to Game</div>
-          <div style="font-weight:800">Speed bursts • Change of pace</div>
-          <div style="font-size:.85rem;color:#6b7280">Use the dribble to create advantages</div>
-        </div>
-        <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px">
-          <div style="font-size:.9rem;color:#6b7280">Progress Snapshot</div>
-          <div style="font-weight:800">Weekly charts</div>
-          <div style="font-size:.85rem;color:#6b7280">Parents see gains every 4 weeks</div>
-        </div>
+  <section class="band">
+    <div class="wrap band-inner">
+      <div class="band-head">
+        <h2>Ask the data</h2>
+        <p><span data-oph-count>8</span> questions answered from the warehouse so far. Each answer shows its numbers and the query that produced them.</p>
       </div>
-      <p style="margin-top:1rem">
-        <a href="/progress_report.html" class="btn btn-primary">See Ball‑Handling Growth →</a>
-      </p>
-    </section> -->
+      <ul class="tally" data-oph-questions="4" data-href="ask.html"></ul>
+      <p><a href="ask.html">See every answered question</a></p>
+    </div>
+  </section>
 
-    <!-- DETAILS -->
-    <section id="details" style="margin-bottom:2rem" class="card">
-      <h2><span aria-hidden="true">📅</span> Who, What, Where, When, Why, How Much?</h2>
-      <p><strong>WHO:</strong> Veteran‑owned, fully insured, and parents to Oak Park kids. Pursuing USA Basketball <strong>Striving for Excellence as a Coach</strong> and <strong>SafeSport </strong>certifications for the basketball year = 2025. </p>
-      <p><strong>WHAT:</strong> We help kids learn basketball and grow into confident floor generals—leaders who communicate, make decisions, and lift teammates.</p>
-      <p><strong>WHERE:</strong> We’re working with local community partners to secure gym space in Oak Park, Forest Park, and River Forest.</p>
-      <p><strong>WHEN:</strong> We’re finalizing session times now. Join the <a href="#interest">interest list</a> for updates. Typical slots include after‑school, weeknights, and weekend mornings/afternoons.</p>
-      <p><strong>WHY:</strong> Get kids moving, stacking reps, and off screens. Basketball builds communication, teamwork, and confidence—and we simply love the game.</p>
-      <p><strong>HOW MUCH:</strong> A 5‑week, 90‑minute/wk curriculum typically ranges $125–$150. Full‑week camps are usually around $300. We’re also exploring after‑school enrichment partnerships.</p>
-    </section>
-
-    <!-- CURRICULUMS -->
-    <section id="curriculums" style="margin-bottom:2rem">
-      <h2><span aria-hidden="true">🧭</span> Practice Curriculum & Skills Focus</h2>
-      <p><strong>What parents can expect:</strong> we focus on building great <strong>handles</strong> (knee pounds, scissors, fast‑dribble bursts, crossovers, behind‑the‑back, tight pivots). We lock it in with passing games (emphasis on <em>bounce pass</em>), age‑appropriate <strong>jump training</strong>, small‑sided games like <strong>2v2</strong> and <strong>21</strong>, and classroom <em>“reading a defense”</em> to build IQ. Learning how to dribble the basketball is the #1 skill to boost their confidence and be successful quickly.</p>
-
-      <!-- Switcher -->
-      <nav aria-label="Practice plan selector" style="display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0">
-        <button type="button" class="plan-tab" data-target="#plan90">⏱️ 90‑Minute Practice</button>
-        <button type="button" class="plan-tab" data-target="#plan180">⏱️ 1‑Hour “Lil Dribblers” Camp</button>
-        <button type="button" class="plan-tab" data-target="#planFullDay">🗓️ Full‑Day Camp</button>
-      </nav>
-
-      <!-- 90 MIN PLAN -->
-      <article id="plan90" class="plan" aria-live="polite">
-        <h3>90‑Minute Practice</h3>
-        <div class="timeline" role="img" aria-label="90-minute flow">
-          <div style="--w:11%"><span>🔥 Warm‑up</span></div>
-          <div style="--w:28%"><span>🏀 Handles</span></div>
-          <div style="--w:17%"><span>🤝 Passing</span></div>
-          <div style="--w:22%"><span>🎯 Games</span></div>
-          <div style="--w:17%"><span>🟧 Scrimmage</span></div>
-          <div style="--w:5%"><span>✅ Wrap</span></div>
-        </div>
-        <ul>
-          <li><strong>Warm‑up (10)</strong> – Dynamic feet, closeouts, ball‑on‑a‑string.</li>
-          <li><strong>Handles (25)</strong> – Knee pounds → scissors → crossovers → behind‑the‑back → fast‑dribble bursts; <em>pivot foot</em> into jab/step‑through.</li>
-          <li><strong>Passing (15)</strong> – Partner chest → <strong>bounce</strong> → overhead; pivot‑to‑pass; “moving target” bounce‑pass challenge.</li>
-          <li><strong>Games (20)</strong> – <strong>2v2</strong> constraints (one‑dribble rule); <strong>21</strong> with “bounce‑pass assist” bonus.</li>
-          <li><strong>Scrimmage (15)</strong> – 4v4 no‑dribble or 2‑dribble max to force spacing & cuts.</li>
-          <li><strong>Wrap (5)</strong> – FT ladder + quick reflection.</li>
-        </ul>
-      </article>
-
-      <!-- 3-HOUR PLAN -->
-      <article id="plan180" class="plan" hidden>
-        <h3>3‑Hour “Lil Dribblers” Camp Session</h3>
-        <p><strong>We EMPHASIZE</strong> <u>games, mini‑games, and contests</u> throughout the session to keep first‑ and second‑graders engaged while stacking great reps.</p>
-        <div class="timeline" role="img" aria-label="3-hour flow">
-          <div style="--w:8%"><span>🔥 Warm‑up</span></div>
-          <div style="--w:19%"><span>🏀 Handles</span></div>
-          <div style="--w:11%"><span>🎮 Mini‑Games</span></div>
-          <div style="--w:14%"><span>🤝 Passing</span></div>
-          <div style="--w:14%"><span>🎯 Team Games</span></div>
-          <div style="--w:19%"><span>🏆 Contests</span></div>
-          <div style="--w:6%"><span>💧 Break</span></div>
-          <div style="--w:9%"><span>✅ Wrap</span></div>
-        </div>
-        <ul>
-          <li><strong>Warm‑up (10)</strong> – Agility ladder + ball control.</li>
-          <li><strong>Handles (10)</strong> – Sequenced mastery set: knee pounds, scissors, cross, behind‑the‑back, speed bursts, pivots into live finishes.</li>
-          <li><strong>Mini‑Games (10)</strong> – Dribble tag, relay races, “snake” cones—fun reps under time/pressure.</li>
-          <li><strong>Passing (10)</strong> – Full‑court 2‑on‑2 passing (chest, <strong>bounce</strong>, overhead); partner pivot‑and‑pass; through‑traffic angles.</li>
-          <li><strong>Team Games (10)</strong> – 3v3 & 4v4 spacing challenges, “ultimate passing” (score only off an assist).</li>
-          <li><strong>Contests (10)</strong> – Knockout (with coach‑guided sportsmanship), free‑throw ladder, layup races, dribble‑obstacle time trials.</li>
-          <li><strong>Break (5)</strong> – Water + mindset chat.</li>
-          <li><strong>Wrap (5)</strong> – Cool‑down, player shout‑outs.</li>
-        </ul>
-        <details>
-          <summary><strong>Sample mini‑games for 1st–2nd graders</strong></summary>
-          <ul>
-            <li><strong>Red Light, Green Light (Dribble)</strong> – Stop‑start control and eyes‑up habits.</li>
-            <li><strong>Sharks & Minnows (Dribble)</strong> – Protect your dribble, change speed/direction.</li>
-            <li><strong>Passing Gates</strong> – Pairs try to hit as many cone “gates” as possible in 60s.</li>
-            <li><strong>Snake Relay</strong> – Weave cones with controlled crossovers; team time trials.</li>
-            <li><strong>Knockout (Lite)</strong> – Younger‑kid version with sportsmanship and coach pace.</li>
-          </ul>
-        </details>
-      </article>
-
-      <!-- FULL-DAY PLAN -->
-      <article id="planFullDay" class="plan" hidden>
-        <h3>Full‑Day Camp (sample)</h3>
-        <div class="timeline" role="img" aria-label="Full-day flow">
-          <div style="--w:10%"><span>🧘 Morning Cool‑Down</span></div>
-          <div style="--w:20%"><span>🏀 Skills & Drills</span></div>
-          <div style="--w:18%"><span>🟧 Scrimmage</span></div>
-          <div style="--w:12%"><span>🦘 Jump Training</span></div>
-          <div style="--w:12%"><span>🥗 Lunch / Prep</span></div>
-          <div style="--w:14%"><span>🎬 Film Study</span></div>
-          <div style="--w:14%"><span>📈 Strengths & Weaknesses</span></div>
-        </div>
-        <ul>
-          <li><strong>🧘 Morning Cool‑Down (30)</strong> – Light mobility, breath work, day goals.</li>
-          <li><strong>🏀 Skills & Drills (90)</strong> – Handles core, passing progressions, finishing and footwork stations.</li>
-          <li><strong>🟧 Scrimmage (80–90)</strong> – Controlled games with constraints (touch limits, assist goals). Coach timeouts to teach spacing & reads.</li>
-          <li><strong>🦘 Jump Training (40–45)</strong> – Low‑impact plyos, landing mechanics, coordination work appropriate to age.</li>
-          <li><strong>🥗 Lunch Prep / Break (50–60)</strong> – Team meal routine: setup, eat, clean. Quick nutrition tip of the day.</li>
-          <li><strong>🎬 Film Study (50–60)</strong> – Chalk‑talk: “reading a defense,” decision trees, simple player charting exercise.</li>
-          <li><strong>📈 Player Strengths & Weaknesses (45–60)</strong> – 1:1 feedback, goal cards, confidence reps; end‑of‑day shout‑outs.</li>
-        </ul>
-      </article>
-    </section>
-
-    <!-- Lesson of the Day -->
-    <section id="lesson" style="margin:2rem 0">
-      <h2><span aria-hidden="true">🧠</span> Lesson of the Day</h2>
-      <article id="lesson-card" class="card">
-        <h3 id="lesson-title" style="margin:0 0 .5rem">Loading…</h3>
-        <p id="lesson-body" style="margin:0 0 .75rem"></p>
-        <p id="lesson-source" style="font-size:.9rem;margin:0;color:var(--ink-3)"></p>
-        <div style="margin-top:12px;display:flex;gap:.5rem;flex-wrap:wrap">
-          <button id="prev-lesson" class="plan-tab" type="button">◀ Prev</button>
-          <button id="next-lesson" class="plan-tab" type="button">Next ▶</button>
-        </div>
-      </article>
-    </section>
-
-    <!-- GROWTH HIGHLIGHTS -->
-    <section id="growth" class="card" style="margin:2rem 0">
-      <h2><span aria-hidden="true">📈</span> Growth Highlights</h2>
-      <p style="margin:.25rem 0 1rem;color:#374151">
-        We track weekly improvements in <strong>handles</strong>, shooting, speed, and power. Parents receive a simple progress snapshot every 4 weeks.
-      </p>
-      <div class="grid">
-        <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px">
-          <div style="font-size:.9rem;color:#6b7280">Handles (30s)</div>
-          <div style="font-weight:800;font-size:1.25rem">+12 to +20 reps</div>
-          <div style="font-size:.85rem;color:#6b7280">Knee pounds RH/LH • Crossovers</div>
-        </div>
-        <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px">
-          <div style="font-size:.9rem;color:#6b7280">Free Throw %</div>
-          <div style="font-weight:800;font-size:1.25rem">+8% to +18%</div>
-          <div style="font-size:.85rem;color:#6b7280">Routine, arc, balance</div>
-        </div>
-        <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px">
-          <div style="font-size:.9rem;color:#6b7280">Speed / Agility</div>
-          <div style="font-weight:800;font-size:1.25rem">−0.7s to −4.0s</div>
-          <div style="font-size:.85rem;color:#6b7280">Baseline sprint & 3‑line suicides</div>
-        </div>
-        <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px">
-          <div style="font-size:.9rem;color:#6b7280">Power (Vertical)</div>
-          <div style="font-weight:800;font-size:1.25rem">+0.5″ to +1.5″</div>
-          <div style="font-size:.85rem;color:#6b7280">Age‑appropriate plyos</div>
-        </div>
+  <section class="band">
+    <div class="wrap band-inner">
+      <div class="band-head">
+        <h2>Every game, drawn</h2>
+        <p>Whole careers, one mark per game. Both are interactive, and more players are planned.</p>
       </div>
-      <p style="margin-top:1rem">
-        <a href="/progress_report.html" class="btn btn-primary">View Full Growth Charts</a>
-      </p>
-    </section>
+      <ul class="tally">
+        <li><a href="visuals/twenty-rings/index.html">Twenty Rings: every game Kobe Bryant played</a><p>1,566 games as a figure eight. Each ring is a season and each spike is a game, as long as the points he scored.</p></li>
+        <li><a href="visuals/the-answer/index.html">The Answer, Every Game: Allen Iverson</a><p>985 games, each drawn as a basketball sized by the points he scored.</p></li>
+      </ul>
+      <p><a href="visuals/index.html">See all visuals</a></p>
+    </div>
+  </section>
 
-    <!-- CTA STRIP -->
-    <section aria-label="Call to action" class="card" style="margin:2rem 0; display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap">
-      <p style="margin:0;color:#374151">Ready to build <strong>ball control</strong> and track real gains?</p>
-      <div style="display:flex; gap:10px; flex-wrap:wrap">
-        <a href="/progress_report.html" class="btn btn-ghost">View Growth Charts</a>
-        <a href="#interest" class="btn btn-primary">Join Interest</a>
+  <section class="band">
+    <div class="wrap band-inner">
+      <div class="band-head">
+        <h2>How it's built</h2>
+        <p>Every number here traces back to a table in a small warehouse and a query you can read.</p>
       </div>
-    </section>
-
-    <!-- FAQ -->
-    <section id="faq" class="card" style="margin:2rem 0">
-      <h2><span aria-hidden="true">❓</span> FAQ</h2>
-      <details open>
-        <summary><strong>What ages do you serve?</strong></summary>
-        <ul>
-          <li><strong>K–2: “Lil Dribblers”</strong> — fun‑first, fundamentals via mini‑games and contests.</li>
-          <li><strong>Grades 3–5:</strong> core skills (ball‑handling, passing, shooting form) + small‑sided play.</li>
-          <li><strong>Grades 6–8:</strong> fundamentals + decision‑making/IQ + controlled scrimmage.</li>
-        </ul>
-      </details>
-      <details>
-        <summary><strong>What gear should my athlete bring?</strong></summary>
-        <p>Athletic shoes and a labeled water bottle. If you have a basketball, bring it (we’ll have extras if not).</p>
-      </details>
-      <details>
-        <summary><strong>Do you take water breaks?</strong></summary>
-        <p>Yes—<strong>plenty</strong>. Sessions are designed with frequent water breaks.</p>
-      </details>
-      <details>
-        <summary><strong>Are you insured? What about safety?</strong></summary>
-        <p>Yes—<strong>fully insured</strong>, and a <strong>CPR‑certified</strong> coach is on site at sessions.</p>
-      </details>
-      <details>
-        <summary><strong>How do you measure progress?</strong></summary>
-        <p>We run short weekly tests for ball handling (30s reps), shooting %, speed (lower is better), and vertical. Parents get a simple progress snapshot every 4 weeks.</p>
-        <p><a href="/progress_report.html">See our growth charts →</a></p>
-      </details>
-      <details>
-        <summary><strong>What’s your refund policy?</strong></summary>
-        <p>Refunds are available if needed—just email <a href="mailto:hello@oakparkhoops.com">hello@oakparkhoops.com</a> and we’ll take care of you.</p>
-      </details>
-    </section>
-
-    <!-- INTEREST FORM -->
-    <section id="interest">
-      <h2><span aria-hidden="true">✍️</span> Interest Form</h2>
-      <p>Drop your info and we’ll email you when sessions open.</p>
-      <div class="form-wrap" role="region" aria-label="Interest form">
-        <div class="responsive-iframe-container">
-          <iframe
-            src="https://docs.google.com/forms/d/e/1FAIpQLSdn5MxUz-VT2gJTips8jRvSme_HjRyr52YszPnuB97iNNs5PQ/viewform?embedded=true"
-            title="Basketball Camp Interest Form"
-            loading="lazy"
-            referrerpolicy="no-referrer-when-downgrade">Loading…</iframe>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer>© 2025 Oak Park Hoops • <a href="mailto:hello@oakparkhoops.com">hello@oakparkhoops.com</a></footer>
-
-  <script>
-    // Plan tabs
-    const tabs = document.querySelectorAll('.plan-tab');
-    const plans = document.querySelectorAll('.plan');
-    function showPlan(id){
-      plans.forEach(p => p.hidden = p.id !== id.substring(1));
-      tabs.forEach(t => t.setAttribute('aria-pressed', t.dataset.target === id ? 'true' : 'false'));
-    }
-    tabs.forEach(btn => btn.addEventListener('click', () => btn.dataset.target && showPlan(btn.dataset.target)));
-    // default to 90-minute
-    showPlan('#plan90');
-  </script>
-  <script>
-  // Lightweight "Lesson of the Day" rotator
-  const lessons = [
-    {
-      title: "Why the NBA logo looks like Jerry West",
-      body:
-        "The NBA’s 1969 logo was created by designer Alan Siegel, who has repeatedly said he used a Jerry West photo as inspiration. The league has never officially named West to avoid legal issues.",
-      sourceHTML:
-        'Sources: <a href="https://andscape.com/features/hall-of-fame-jerry-west-designer-alan-siegel-nba-logo/" target="_blank" rel="noopener">Andscape Q&A</a> · <a href="https://www.nba.com/news/qa-alan-siegel-creator-of-the-nbas-classic-logo" target="_blank" rel="noopener">NBA.com interview</a>'
-    },
-    {
-      title: "Bill Russell’s Rings (and the wild streak)",
-      body:
-        "Bill Russell won 11 NBA championships. The Boston Celtics captured eight straight titles from 1959–66—still the longest consecutive-championship run in major North American sports.",
-      sourceHTML:
-        'Sources: <a href="https://www.nbcsports.com/nba/news/bill-russell-says-for-about-30-years-he-didnt-realize-his-celtics-won-eight-straight-championships" target="_blank" rel="noopener">NBC Sports</a> · <a href="https://en.wikipedia.org/wiki/1959_NBA_Finals" target="_blank" rel="noopener">1959 NBA Finals (start of streak)</a>'
-    },
-    {
-      title: "How a stadium makes money",
-      body:
-        "Core revenue pillars: tickets, concessions/merch, parking; plus high-margin premium seating & suites, sponsorships/naming rights, and non-game events (concerts).",
-      sourceHTML:
-        'Sources: <a href="https://www.forbes.com/sites/kurtbadenhausen/2015/02/12/the-new-financial-reality-for-stadiums-sports-are-often-secondary/" target="_blank" rel="noopener">Forbes</a> · <a href="https://www.stadia-magazine.com/features/feature-how-to-optimize-stadium-revenue.html" target="_blank" rel="noopener">Stadia Magazine</a>'
-    },
-    {
-      title: "What’s a no-trade clause?",
-      body:
-        "An NBA no-trade clause lets a player veto any trade. To get one in a new deal, a player must have 8 years in the NBA and 4 with the signing team—why only a handful ever have it.",
-      sourceHTML:
-        'Sources: <a href="https://www.forbes.com/sites/markdeeks/2022/12/31/how-the-no-trade-clause-in-the-nba-works/" target="_blank" rel="noopener">Forbes explainer</a> · <a href="https://www.hoopsrumors.com/2024/07/nba-players-who-can-veto-trades-in-2024-25.html" target="_blank" rel="noopener">HoopsRumors (who has one)</a>'
-    }
-  ];
-
-  let i = 0;
-  const elTitle = document.getElementById("lesson-title");
-  const elBody  = document.getElementById("lesson-body");
-  const elSrc   = document.getElementById("lesson-source");
-  function showLesson(idx){
-    const L = lessons[(idx+lessons.length)%lessons.length];
-    elTitle.textContent = L.title;
-    elBody.textContent  = L.body;
-    elSrc.innerHTML     = L.sourceHTML;
-    i = (idx+lessons.length)%lessons.length;
-  }
-  document.getElementById("prev-lesson").onclick = () => showLesson(i-1);
-  document.getElementById("next-lesson").onclick = () => showLesson(i+1);
-  showLesson(0);
-</script>
-
-<!--
-HOW TO EMBED GOOGLE CALENDAR
-1) In Google Calendar (web), create or open the calendar you want to share.
-2) Left sidebar → hover the calendar name → ••• → Settings and sharing.
-3) Under "Access permissions for events", check "Make available to public" (or to your org as needed).
-4) Scroll to "Integrate calendar" → copy the **Embed code** or the **Public URL**.
-   The embed src will look like: https://calendar.google.com/calendar/embed?src=YOUR_CALENDAR_ID&ctz=America/Chicago
-5) Replace the src in the <iframe> inside the #calendar section above with your calendar's embed URL.
-6) Optional: add &mode=AGENDA for a list view, or &showTitle=0 to hide the title.
--->
+      <ol class="flow">
+        <li><b>Sources</b>Public box scores and league feeds.</li>
+        <li><b>Warehouse</b>Tables in MotherDuck.</li>
+        <li><b>Answers</b>SQL results published as static files.</li>
+        <li><b>Pages</b>This site. No database in the browser.</li>
+      </ol>
+      <p><a href="how-its-built.html">See the sources, the tables and the pipeline</a></p>
+    </div>
+  </section>
+</main>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <p><strong>Oak Park Hoops</strong><br>NBA questions answered with data. The <a href="curriculum/index.html">youth curriculum</a> has its own section.</p>
+    <p>No player names or individual results appear on this site.</p>
+    <p>NBA numbers come from Basketball Reference and TeamRankings, through games of December 26, 2026. Oak Park Hoops is not affiliated with the NBA or any team.</p>
+  </div>
+</footer>
+<script src="data/defense.js"></script>
+<script src="data/answers.js"></script>
+<script src="js/chart.js"></script>
+<script src="js/site.js"></script>
 </body>
 </html>

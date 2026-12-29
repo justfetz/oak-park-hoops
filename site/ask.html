@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask the data | Oak Park Hoops</title>
+<meta name="description" content="Search NBA questions answered from the Oak Park Hoops warehouse. Every answer shows its numbers and the SQL query behind them.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231D6A43'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23FBFCF9' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <div class="wrap masthead-row">
+    <a class="wordmark" href="index.html">Oak Park Hoops</a>
+    <nav aria-label="Site">
+      <ul>
+        <li><a href="findings/index.html">Findings</a></li>
+        <li><a href="visuals/index.html">Visuals</a></li>
+        <li><a href="ask.html" aria-current="page">Ask the data</a></li>
+        <li><a href="how-its-built.html">How it's built</a></li>
+        <li class="nav-apart"><a href="curriculum/index.html">Youth curriculum</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <header class="wrap page-head">
+    <h1>Ask the data</h1>
+    <p class="lede">Search the NBA questions we have already answered from the warehouse. Every answer shows its numbers and the query behind them.</p>
+  </header>
+  <div class="wrap ask-grid">
+    <div class="ask-main">
+      <div class="ask-box">
+        <label for="ask-input">Your question</label>
+        <input id="ask-input" type="search" placeholder="Who gives up the most points in the paint?" autocomplete="off">
+        <p class="note" id="ask-count" aria-live="polite"></p>
+      </div>
+      <div class="empty" id="ask-empty" hidden>
+        <p><strong>No answered question matches that yet.</strong> This page searches finished answers. It does not query the data live. Try a word like rim, threes, paint or fast break.</p>
+      </div>
+      <div id="answers"></div>
+    </div>
+    <aside class="scorecard" aria-labelledby="score-h">
+      <h2 id="score-h">Scorecard</h2>
+      <dl>
+        <div><dt>Questions answered</dt><dd id="score-answered">8</dd></div>
+        <div><dt>Warehouse tables behind them</dt><dd id="score-tables">1</dd></div>
+        <div><dt>Teams in the table</dt><dd id="score-rows">30</dd></div>
+        <div><dt>Golden-question checks run</dt><dd id="score-golden">0 of 10</dd></div>
+      </dl>
+      <p class="note">Data through <span id="score-asof">December 26, 2026</span>. Golden questions are ten questions with known answers that every release has to get right. They have not been run yet.</p>
+      <p class="note"><strong>Live questions are not switched on.</strong> Once the pipeline is loaded, a new question typed here will run against the warehouse, and this scorecard will show how often the answers are right.</p>
+    </aside>
+  </div>
+</main>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <p><strong>Oak Park Hoops</strong><br>NBA questions answered with data. The <a href="curriculum/index.html">youth curriculum</a> has its own section.</p>
+    <p>No player names or individual results appear on this site.</p>
+    <p>NBA numbers come from Basketball Reference and TeamRankings, through games of December 26, 2026. Oak Park Hoops is not affiliated with the NBA or any team.</p>
+  </div>
+</footer>
+<script src="data/answers.js"></script>
+<script src="js/ask.js"></script>
+</body>
+</html>

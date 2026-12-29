@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it's built | Oak Park Hoops</title>
+<meta name="description" content="The data behind Oak Park Hoops: the sources and APIs, how data gets into MotherDuck, the tables, and what each metric means.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231D6A43'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23FBFCF9' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <div class="wrap masthead-row">
+    <a class="wordmark" href="index.html">Oak Park Hoops</a>
+    <nav aria-label="Site">
+      <ul>
+        <li><a href="findings/index.html">Findings</a></li>
+        <li><a href="visuals/index.html">Visuals</a></li>
+        <li><a href="ask.html">Ask the data</a></li>
+        <li><a href="how-its-built.html" aria-current="page">How it's built</a></li>
+        <li class="nav-apart"><a href="curriculum/index.html">Youth curriculum</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <header class="wrap page-head">
+    <h1>How it's built</h1>
+    <p class="lede">A small warehouse, static pages, and one rule: every number on the site traces back to a query you can read.</p>
+  </header>
+  <div class="wrap stack">
+    <section>
+      <h2>Working today</h2>
+      <ol class="flow">
+        <li><b>Sources</b>Team tables from Basketball Reference and TeamRankings.</li>
+        <li><b>Warehouse</b>One snapshot table in MotherDuck: 30 teams, through Dec. 26, 2026, loaded by hand as a first test.</li>
+        <li><b>Published answers</b>A script runs each question's SQL and writes the results to static data files.</li>
+        <li><b>Pages</b>The site reads those files. No database credentials reach the browser.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Sources and APIs</h2>
+      <div class="scroll">
+        <table class="ledger is-text">
+          <thead>
+            <tr><th scope="col">Source</th><th scope="col">What it gives us</th><th scope="col">How we read it</th><th scope="col">Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Basketball Reference</td><td>Shot shares, field-goal percentage at the rim, attempts and defensive rating for all 30 teams</td><td>Read by hand from the team tables. No API.</td><td><span class="status">In use</span></td></tr>
+            <tr><td>TeamRankings</td><td>Points in the paint and fast-break points allowed</td><td>Read by hand. No API.</td><td><span class="status">In use</span></td></tr>
+            <tr><td>MotherDuck</td><td>The warehouse: DuckDB running in the cloud</td><td>SQL, and Python through <code>duckdb.connect("md:nba")</code> with the access token kept in an environment variable</td><td><span class="status">In use</span></td></tr>
+            <tr><td>NBA live game feed</td><td>Today's scoreboard, play-by-play and box scores for each game</td><td>JSON over HTTPS through the open-source <code>nba_api</code> Python client. No key.</td><td><span class="status is-open">Next</span></td></tr>
+            <tr><td>NBA stats endpoints</td><td>The season's game list, league and team tables, shot charts with court locations</td><td><code>nba_api</code> again. No key.</td><td><span class="status is-open">Next</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Tested December 29, 2026: neither NBA host answered requests sent from MotherDuck's own servers. So the pulls run from a home machine, and MotherDuck does the modeling.</p>
+    </section>
+
+    <section>
+      <h2>How data gets into MotherDuck</h2>
+      <div class="prose">
+        <p><strong>Today.</strong> There is one table. It was created with a SQL <code>CREATE TABLE</code> statement, with a primary key on season, date and team, and its 30 rows were loaded by hand. A comment on the table records where each column came from.</p>
+        <p><strong>The pipeline being built</strong> runs once a day, in this order.</p>
+      </div>
+      <ol class="flow">
+        <li class="is-planned"><b>Pull</b>A Python script asks for the games finished since the last run and saves each game's play-by-play and box score as raw JSON. It pulls the last few days again to catch stat corrections.</li>
+        <li class="is-planned"><b>Land</b>The script connects to MotherDuck through DuckDB and bulk-loads those files into raw tables. Loads are keyed on the game ID, so running one twice changes nothing.</li>
+        <li class="is-planned"><b>Model</b>SQL in MotherDuck turns the raw JSON into clean tables: games, events, shots and possessions.</li>
+        <li class="is-planned"><b>Summarize</b>Team tables are rebuilt from possessions, so ratings and shot shares follow our own definitions.</li>
+        <li class="is-planned"><b>Check</b>Season totals are compared with Basketball Reference, and the ten golden questions run.</li>
+        <li class="is-planned"><b>Publish</b>The answer queries run and the site's data files are rewritten.</li>
+      </ol>
+      <p class="note">Solid boxes are running. Dashed boxes are planned.</p>
+    </section>
+
+    <section>
+      <h2>Tables</h2>
+      <div class="scroll">
+        <table class="ledger is-text">
+          <thead>
+            <tr><th scope="col">Table</th><th scope="col">One row per</th><th scope="col">Key</th><th scope="col">Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>main.team_defense_snapshot</code></td><td>Team, per snapshot date</td><td>season, as_of_date, team</td><td><span class="status">Exists</span></td></tr>
+            <tr><td><code>bronze.game_feed</code></td><td>Game, per feed, as raw JSON</td><td>game_id, feed</td><td><span class="status is-open">Planned</span></td></tr>
+            <tr><td><code>silver.games</code></td><td>Game</td><td>game_id</td><td><span class="status is-open">Planned</span></td></tr>
+            <tr><td><code>silver.events</code></td><td>Play-by-play event</td><td>game_id, event number</td><td><span class="status is-open">Planned</span></td></tr>
+            <tr><td><code>silver.shots</code></td><td>Field-goal attempt</td><td>game_id, event number</td><td><span class="status is-open">Planned</span></td></tr>
+            <tr><td><code>silver.possessions</code></td><td>Possession</td><td>game_id, possession number</td><td><span class="status is-open">Planned</span></td></tr>
+            <tr><td><code>gold.team_defense_daily</code></td><td>Team, per date. Replaces the snapshot.</td><td>season, as_of_date, team</td><td><span class="status is-open">Planned</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Bronze holds what the source sent, untouched. Silver is cleaned and typed. Gold is what the site and the answers read.</p>
+    </section>
+
+    <section>
+      <h2>Definitions</h2>
+      <dl class="defs">
+        <div><dt>At the rim</dt><dd>A shot taken within three feet of the basket.</dd></div>
+        <div><dt>Share of opponent shots from three</dt><dd>Opponent three-point attempts divided by all opponent field-goal attempts.</dd></div>
+        <div><dt>Share of opponent shots at the rim</dt><dd>Opponent attempts within three feet divided by all opponent field-goal attempts.</dd></div>
+        <div><dt>Rim attempts per game</dt><dd>Derived: share of shots at the rim multiplied by opponent field-goal attempts per game.</dd></div>
+        <div><dt>Defensive rating</dt><dd>Points allowed per 100 possessions, as estimated by Basketball Reference.</dd></div>
+        <div><dt>Points in the paint, fast-break points</dt><dd>Points allowed per game, as reported by TeamRankings.</dd></div>
+        <div><dt>Average of 30 teams</dt><dd>A simple average of the 30 team values. It is not weighted by games or attempts, so it can differ slightly from the league-wide figure.</dd></div>
+        <div><dt>Possession, transition</dt><dd>Not defined yet. These get their own definitions here when they are computed from play-by-play.</dd></div>
+      </dl>
+    </section>
+
+    <section>
+      <h2>Rules we keep</h2>
+      <ul class="plain">
+        <li>Every published number names its source and the date it runs through.</li>
+        <li>No names or individual results for youth players, anywhere on the site.</li>
+        <li>No team logos.</li>
+      </ul>
+    </section>
+  </div>
+</main>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <p><strong>Oak Park Hoops</strong><br>NBA questions answered with data. The <a href="curriculum/index.html">youth curriculum</a> has its own section.</p>
+    <p>No player names or individual results appear on this site.</p>
+    <p>NBA numbers come from Basketball Reference and TeamRankings, through games of December 26, 2026. Oak Park Hoops is not affiliated with the NBA or any team.</p>
+  </div>
+</footer>
+
+</body>
+</html>
