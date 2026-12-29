@@ -1,0 +1,134 @@
+{
+ "system": "MotherDuck prompt_sql, table team_defense_snapshot only, no extra instructions",
+ "run_on": "2026-12-29",
+ "snapshot": "team_defense_2026-12-26.csv",
+ "passed": 9,
+ "total": 10,
+ "results": [
+  {
+   "id": "most-rim-share",
+   "question": "Which team allows the highest share of opponent shots at the rim?",
+   "kind": "leader",
+   "expected": "Chicago Bulls",
+   "got_first_row": [
+    "Chicago Bulls",
+    0.312
+   ],
+   "passed": true,
+   "problem": null,
+   "generated_sql": "SELECT team, opp_share_of_shots_at_rim\nFROM team_defense_snapshot\nORDER BY opp_share_of_shots_at_rim DESC\nLIMIT 1;"
+  },
+  {
+   "id": "lowest-three-share",
+   "question": "Which team allows the lowest share of opponent shots from three?",
+   "kind": "leader",
+   "expected": "Chicago Bulls",
+   "got_first_row": [
+    "Chicago Bulls",
+    0.389
+   ],
+   "passed": true,
+   "problem": null,
+   "generated_sql": "SELECT team, opp_share_of_shots_from_three\nFROM team_defense_snapshot\nORDER BY opp_share_of_shots_from_three ASC\nLIMIT 1;"
+  },
+  {
+   "id": "most-paint-points",
+   "question": "Which team allows the most opponent points in the paint per game?",
+   "kind": "leader",
+   "expected": "Chicago Bulls",
+   "got_first_row": [
+    "Chicago Bulls",
+    54.8
+   ],
+   "passed": true,
+   "problem": null,
+   "generated_sql": "SELECT team, opp_paint_points_per_game\nFROM team_defense_snapshot\nORDER BY opp_paint_points_per_game DESC\nLIMIT 1;"
+  },
+  {
+   "id": "lowest-rim-fg",
+   "question": "Which team holds opponents to the lowest field goal percentage at the rim?",
+   "kind": "leader",
+   "expected": "Portland Trail Blazers",
+   "got_first_row": [
+    "Portland Trail Blazers",
+    0.611
+   ],
+   "passed": true,
+   "problem": null,
+   "generated_sql": "SELECT team, opp_fg_pct_at_rim\nFROM team_defense_snapshot\nORDER BY opp_fg_pct_at_rim ASC\nLIMIT 1;"
+  },
+  {
+   "id": "best-defense",
+   "question": "Which team has the best defensive rating?",
+   "kind": "leader",
+   "expected": "San Antonio Spurs",
+   "got_first_row": [
+    "San Antonio Spurs",
+    107.1
+   ],
+   "passed": true,
+   "problem": null,
+   "generated_sql": "SELECT team, def_rating\nFROM team_defense_snapshot\nORDER BY def_rating ASC\nLIMIT 1;"
+  },
+  {
+   "id": "worst-defense",
+   "question": "Which team has the worst defensive rating?",
+   "kind": "leader",
+   "expected": "Milwaukee Bucks",
+   "got_first_row": [
+    "Milwaukee Bucks",
+    121.1
+   ],
+   "passed": true,
+   "problem": null,
+   "generated_sql": "SELECT team, def_rating\nFROM team_defense_snapshot\nORDER BY def_rating DESC\nLIMIT 1;"
+  },
+  {
+   "id": "most-fast-break",
+   "question": "Which team allows the most opponent fast-break points per game?",
+   "kind": "leader",
+   "expected": "Utah Jazz",
+   "got_first_row": [
+    "Utah Jazz",
+    17.5
+   ],
+   "passed": true,
+   "problem": null,
+   "generated_sql": "SELECT team, opp_fastbreak_points_per_game\nFROM team_defense_snapshot\nORDER BY opp_fastbreak_points_per_game DESC\nLIMIT 1;"
+  },
+  {
+   "id": "three-rim-correlation",
+   "question": "What is the correlation between the share of opponent shots from three and the share of opponent shots at the rim across all teams?",
+   "kind": "number",
+   "expected": -0.31323953027690393,
+   "got_first_row": [
+    -0.31323953027690393
+   ],
+   "passed": true,
+   "problem": null,
+   "generated_sql": "SELECT CORR(opp_share_of_shots_from_three, opp_share_of_shots_at_rim) AS correlation\nFROM team_defense_snapshot;"
+  },
+  {
+   "id": "paint-points-over-50",
+   "question": "How many teams allow more than 50 opponent points in the paint per game?",
+   "kind": "number",
+   "expected": 4.0,
+   "got_first_row": [
+    4.0
+   ],
+   "passed": true,
+   "problem": null,
+   "generated_sql": "SELECT COUNT(DISTINCT team)\nFROM team_defense_snapshot\nWHERE opp_paint_points_per_game > 50;"
+  },
+  {
+   "id": "chicago-paint-gap",
+   "question": "How many more opponent points in the paint per game does Chicago allow than the average team?",
+   "kind": "number",
+   "expected": 8.296666666666667,
+   "got_first_row": null,
+   "passed": false,
+   "problem": "the query returned no rows",
+   "generated_sql": "SELECT\n    team,\n    opp_paint_points_per_game - AVG(opp_paint_points_per_game) OVER () AS more_than_average_paint_points_per_game\nFROM team_defense_snapshot\nWHERE team = 'Chicago';"
+  }
+ ]
+}

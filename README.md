@@ -8,6 +8,7 @@ Source for oakparkhoops.com: NBA questions answered with data, and a free youth 
 - `site/data/` holds the data files the pages read. The pipeline writes them; do not edit them by hand.
 - `site/visuals/` holds standalone d3 pages (Twenty Rings, The Answer). Each keeps its own styles, data and credits.
 - `pipeline/` holds the scripts that load data and publish `site/data/`.
+- `evals/` holds the golden questions and the script that scores a text-to-SQL system against them.
 - `sql/` will hold the MotherDuck models.
 - `docs/` will hold the metric definitions.
 
@@ -25,6 +26,16 @@ python pipeline/publish_site_data.py pipeline/snapshots/team_defense_2026-12-26.
 ```
 
 The script prints column sums for the snapshot. Compare them with the same sums in the warehouse before committing.
+
+## Golden evals
+
+`evals/golden_questions.json` holds ten questions that each have one right answer in the snapshot, with the hand-written SQL that computes it. `evals/run_golden.py` scores any text-to-SQL system against them: save the SQL the system wrote for each question under `evals/generated/`, run the script, and it writes pass or fail per question to `evals/results/`.
+
+```
+python evals/run_golden.py pipeline/snapshots/team_defense_2026-12-26.csv evals/generated/2026-12-29-prompt_sql.json evals/results/2026-12-29-prompt_sql.json
+```
+
+First run, December 29, 2026: MotherDuck's `prompt_sql`, given only the table and no extra instructions, passed 9 of 10. It missed the one question that needs the full team name ("Chicago Bulls", not "Chicago").
 
 ## Preview locally
 
