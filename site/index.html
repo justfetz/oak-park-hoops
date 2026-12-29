@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oak Park Hoops</title>
+<meta name="description" content="NBA questions answered with data anyone can check: findings, answered questions with their SQL, and the pipeline behind them. Oak Park Hoops also publishes a free youth basketball curriculum.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231D6A43'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23FBFCF9' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <div class="wrap masthead-row">
+    <a class="wordmark" href="index.html">Oak Park Hoops</a>
+    <nav aria-label="Site">
+      <ul>
+        <li><a href="findings/index.html">Findings</a></li>
+        <li><a href="visuals/index.html">Visuals</a></li>
+        <li><a href="ask.html">Ask the data</a></li>
+        <li><a href="how-its-built.html">How it's built</a></li>
+        <li class="nav-apart"><a href="curriculum/index.html">Youth curriculum</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <section class="wrap hero">
+    <div class="hero-text">
+      <dl class="fields">
+        <div><dt>Question</dt><dd>No. 1</dd></div>
+        <div><dt>Data through</dt><dd>Dec. 26, 2026</dd></div>
+        <div><dt>Defenses</dt><dd>30</dd></div>
+      </dl>
+      <h1>Chicago allows the fewest threes in the NBA. Where do the shots go?</h1>
+      <p class="answer">To the rim. Opponents take <strong>31.2%</strong> of their shots within three feet against the Bulls, the most against any defense, and score <strong>54.8</strong> points in the paint a game.</p>
+      <p class="actions"><a class="btn" href="findings/chicago-rim.html">Read the finding</a><a class="btn btn-quiet" href="ask.html">Ask the data</a></p>
+    </div>
+    <figure class="plot">
+      <div class="legend" aria-hidden="true">
+        <span><i class="is-flag"></i>Chicago</span>
+        <span><i class="is-named"></i>Three teams for comparison</span>
+        <span><i></i>Other defenses</span>
+        <span><i class="is-avg"></i>Average of 30 teams</span>
+      </div>
+      <div class="plot-canvas" data-oph-scatter></div>
+      <figcaption>Each dot is one defense. Farther left means fewer threes allowed. Higher means more shots allowed at the rim. Hover or tap a dot to see the team.</figcaption>
+    </figure>
+  </section>
+
+  <section class="band">
+    <div class="wrap band-inner">
+      <div class="band-head">
+        <h2>Ask the data</h2>
+        <p><span data-oph-count>8</span> questions answered from the warehouse so far. Each answer shows its numbers and the query that produced them.</p>
+      </div>
+      <ul class="tally" data-oph-questions="4" data-href="ask.html"></ul>
+      <p><a href="ask.html">See every answered question</a></p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap band-inner">
+      <div class="band-head">
+        <h2>Every game, drawn</h2>
+        <p>Whole careers, one mark per game. Both are interactive, and more players are planned.</p>
+      </div>
+      <ul class="tally">
+        <li><a href="visuals/twenty-rings/index.html">Twenty Rings: every game Kobe Bryant played</a><p>1,566 games as a figure eight. Each ring is a season and each spike is a game, as long as the points he scored.</p></li>
+        <li><a href="visuals/the-answer/index.html">The Answer, Every Game: Allen Iverson</a><p>985 games, each drawn as a basketball sized by the points he scored.</p></li>
+      </ul>
+      <p><a href="visuals/index.html">See all visuals</a></p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap band-inner">
+      <div class="band-head">
+        <h2>How it's built</h2>
+        <p>Every number here traces back to a table in a small warehouse and a query you can read.</p>
+      </div>
+      <ol class="flow">
+        <li><b>Sources</b>Public box scores and league feeds.</li>
+        <li><b>Warehouse</b>Tables in MotherDuck.</li>
+        <li><b>Answers</b>SQL results published as static files.</li>
+        <li><b>Pages</b>This site. No database in the browser.</li>
+      </ol>
+      <p><a href="how-its-built.html">See the sources, the tables and the pipeline</a></p>
+    </div>
+  </section>
+</main>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <p><strong>Oak Park Hoops</strong><br>NBA questions answered with data. The <a href="curriculum/index.html">youth curriculum</a> has its own section.</p>
+    <p>No player names or individual results appear on this site.</p>
+    <p>NBA numbers come from Basketball Reference and TeamRankings, through games of December 26, 2026. Oak Park Hoops is not affiliated with the NBA or any team.</p>
+  </div>
+</footer>
+<script src="data/defense.js"></script>
+<script src="data/answers.js"></script>
+<script src="js/chart.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>

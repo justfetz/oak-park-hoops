@@ -1,0 +1,16 @@
+{
+  "system": "MotherDuck prompt_sql, table team_defense_snapshot only, no extra instructions",
+  "run_on": "2026-12-29",
+  "sql": {
+    "most-rim-share": "SELECT team, opp_share_of_shots_at_rim\nFROM team_defense_snapshot\nORDER BY opp_share_of_shots_at_rim DESC\nLIMIT 1;",
+    "lowest-three-share": "SELECT team, opp_share_of_shots_from_three\nFROM team_defense_snapshot\nORDER BY opp_share_of_shots_from_three ASC\nLIMIT 1;",
+    "most-paint-points": "SELECT team, opp_paint_points_per_game\nFROM team_defense_snapshot\nORDER BY opp_paint_points_per_game DESC\nLIMIT 1;",
+    "lowest-rim-fg": "SELECT team, opp_fg_pct_at_rim\nFROM team_defense_snapshot\nORDER BY opp_fg_pct_at_rim ASC\nLIMIT 1;",
+    "best-defense": "SELECT team, def_rating\nFROM team_defense_snapshot\nORDER BY def_rating ASC\nLIMIT 1;",
+    "worst-defense": "SELECT team, def_rating\nFROM team_defense_snapshot\nORDER BY def_rating DESC\nLIMIT 1;",
+    "most-fast-break": "SELECT team, opp_fastbreak_points_per_game\nFROM team_defense_snapshot\nORDER BY opp_fastbreak_points_per_game DESC\nLIMIT 1;",
+    "three-rim-correlation": "SELECT CORR(opp_share_of_shots_from_three, opp_share_of_shots_at_rim) AS correlation\nFROM team_defense_snapshot;",
+    "paint-points-over-50": "SELECT COUNT(DISTINCT team)\nFROM team_defense_snapshot\nWHERE opp_paint_points_per_game > 50;",
+    "chicago-paint-gap": "SELECT\n    team,\n    opp_paint_points_per_game - AVG(opp_paint_points_per_game) OVER () AS more_than_average_paint_points_per_game\nFROM team_defense_snapshot\nWHERE team = 'Chicago';"
+  }
+}

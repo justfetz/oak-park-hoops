@@ -1,0 +1,33 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    name: Site matches the data
+    runs-on: ubuntu-latest
+    env:
+      SNAPSHOT: pipeline/snapshots/team_defense_2026-12-26.csv
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install -r pipeline/requirements.txt
+
+      - name: Data files are what the snapshot and the SQL produce
+        run: |
+          python pipeline/publish_site_data.py "$SNAPSHOT"
+          git diff --exit-code -- site/data
+
+      - name: Pages agree with the snapshot, and links resolve
+        run: python pipeline/check_site.py "$SNAPSHOT"

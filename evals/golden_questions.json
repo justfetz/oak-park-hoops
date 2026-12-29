@@ -1,0 +1,73 @@
+{
+  "about": "Golden questions for Ask the data. Each has one right answer in the team-defense snapshot. The expected answer is computed by expected_sql, written and checked by hand. A text-to-SQL system passes a question when the SQL it writes returns that answer.",
+  "table": "nba.main.team_defense_snapshot",
+  "kinds": {
+    "leader": "Pass if the first row of the result names the expected team.",
+    "number": "Pass if the first row of the result holds the expected number, within the tolerance."
+  },
+  "questions": [
+    {
+      "id": "most-rim-share",
+      "question": "Which team allows the highest share of opponent shots at the rim?",
+      "kind": "leader",
+      "expected_sql": "SELECT team FROM team_defense_snapshot ORDER BY opp_share_of_shots_at_rim DESC LIMIT 1"
+    },
+    {
+      "id": "lowest-three-share",
+      "question": "Which team allows the lowest share of opponent shots from three?",
+      "kind": "leader",
+      "expected_sql": "SELECT team FROM team_defense_snapshot ORDER BY opp_share_of_shots_from_three ASC LIMIT 1"
+    },
+    {
+      "id": "most-paint-points",
+      "question": "Which team allows the most opponent points in the paint per game?",
+      "kind": "leader",
+      "expected_sql": "SELECT team FROM team_defense_snapshot ORDER BY opp_paint_points_per_game DESC LIMIT 1"
+    },
+    {
+      "id": "lowest-rim-fg",
+      "question": "Which team holds opponents to the lowest field goal percentage at the rim?",
+      "kind": "leader",
+      "expected_sql": "SELECT team FROM team_defense_snapshot ORDER BY opp_fg_pct_at_rim ASC LIMIT 1"
+    },
+    {
+      "id": "best-defense",
+      "question": "Which team has the best defensive rating?",
+      "kind": "leader",
+      "expected_sql": "SELECT team FROM team_defense_snapshot ORDER BY def_rating ASC LIMIT 1"
+    },
+    {
+      "id": "worst-defense",
+      "question": "Which team has the worst defensive rating?",
+      "kind": "leader",
+      "expected_sql": "SELECT team FROM team_defense_snapshot ORDER BY def_rating DESC LIMIT 1"
+    },
+    {
+      "id": "most-fast-break",
+      "question": "Which team allows the most opponent fast-break points per game?",
+      "kind": "leader",
+      "expected_sql": "SELECT team FROM team_defense_snapshot ORDER BY opp_fastbreak_points_per_game DESC LIMIT 1"
+    },
+    {
+      "id": "three-rim-correlation",
+      "question": "What is the correlation between the share of opponent shots from three and the share of opponent shots at the rim across all teams?",
+      "kind": "number",
+      "tolerance": 0.01,
+      "expected_sql": "SELECT corr(opp_share_of_shots_from_three, opp_share_of_shots_at_rim) FROM team_defense_snapshot"
+    },
+    {
+      "id": "paint-points-over-50",
+      "question": "How many teams allow more than 50 opponent points in the paint per game?",
+      "kind": "number",
+      "tolerance": 0,
+      "expected_sql": "SELECT count(*) FROM team_defense_snapshot WHERE opp_paint_points_per_game > 50"
+    },
+    {
+      "id": "chicago-paint-gap",
+      "question": "How many more opponent points in the paint per game does Chicago allow than the average team?",
+      "kind": "number",
+      "tolerance": 0.1,
+      "expected_sql": "SELECT (SELECT opp_paint_points_per_game FROM team_defense_snapshot WHERE team = 'Chicago Bulls') - (SELECT avg(opp_paint_points_per_game) FROM team_defense_snapshot)"
+    }
+  ]
+}

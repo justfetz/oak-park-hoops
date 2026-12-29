@@ -1,0 +1,27 @@
+# Secrets: this repository is public. Tokens live in environment variables only.
+.env
+.env.*
+!.env.example
+*.token
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local DuckDB files
+*.duckdb
+*.duckdb.wal
+
+# Netlify local state
+.netlify/
+
+# Preview copies made while drafting
+.preview/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
