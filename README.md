@@ -27,6 +27,19 @@ python pipeline/publish_site_data.py pipeline/snapshots/team_defense_2026-12-26.
 
 The script prints column sums for the snapshot. Compare them with the same sums in the warehouse before committing.
 
+## Pull NBA games
+
+`pipeline/pull_games.py` saves each finished game's raw play-by-play and box score under `data/raw/`, which is not committed. Run it on a home computer: the NBA's servers do not answer cloud machines. On Windows:
+
+```
+py -m venv .venv
+.venv\Scripts\activate
+pip install -r pipeline\requirements.txt
+python pipeline\pull_games.py --limit 3 --inspect
+```
+
+The last line pulls the three most recent games and prints their shape. Without `--limit` it pulls every finished game not saved yet, and it can be stopped and run again.
+
 ## Golden evals
 
 `evals/golden_questions.json` holds ten questions that each have one right answer in the snapshot, with the hand-written SQL that computes it. `evals/run_golden.py` scores any text-to-SQL system against them: save the SQL the system wrote for each question under `evals/generated/`, run the script, and it writes pass or fail per question to `evals/results/`.

@@ -31,3 +31,7 @@ jobs:
 
       - name: Pages agree with the snapshot, and links resolve
         run: python pipeline/check_site.py "$SNAPSHOT"
+
+      - name: Pull script works offline
+        run: python test_pull_games.py
+        working-directory: pipeline

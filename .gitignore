@@ -10,6 +10,9 @@ __pycache__/
 .venv/
 venv/
 
+# Raw pulls from the NBA feeds. They are loaded into the warehouse, not committed.
+data/
+
 # Local DuckDB files
 *.duckdb
 *.duckdb.wal
