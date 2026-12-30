@@ -66,8 +66,12 @@ These files are for private use on one computer. NBA.com's terms of use (section
 | `shots` | field-goal attempt (a view over `events`) |
 | `pulls` | raw file saved |
 | `checks` | total rebuilt from events and compared with the box score |
+| `stints` | stretch a player spent on the floor, rebuilt from substitutions |
+| `player_checks` | player per game: floor time and plus-minus rebuilt from stints, compared with the box score |
 
-Every load rebuilds the file from the raw games, so a game pulled again replaces its old rows. The load prints how many event totals match the box scores; a difference is listed by game and team. `ask.py` opens the file read-only.
+Every load rebuilds the file from the raw games, so a game pulled again replaces its old rows. The load prints how many event totals match the box scores; a difference is listed by game and team. It also prints how many players' floor time and plus-minus, rebuilt from substitutions, match the box score. `ask.py` opens the file read-only.
+
+For a query window in the browser, with the tables listed on the left, run `.venv\Scripts\python pipeline\browse.py`. It opens DuckDB's built-in UI with the warehouse attached read-only as `nba`.
 
 ## Golden evals
 

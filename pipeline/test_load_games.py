@@ -2,8 +2,8 @@
 
     python pipeline/test_load_games.py
 
-The game below is invented: two made-up teams, ten events, and a box score that
-agrees with them. Its field names and value types follow the first real pull.
+The game below is invented: two made-up teams, thirteen events in one period,
+and a box score that agrees with them. Its field names and value types follow the first real pull.
 """
 
 from __future__ import annotations
@@ -50,17 +50,23 @@ PLAY_BY_PLAY = {
         "actions": [
             event(1, "period", subType="start", clock="PT12M00.00S"),
             event(2, "2pt", "AAA", subType="Layup", isFieldGoal=1, shotResult="Made", shotDistance=2.0, x=6.1, y=48.2,
-                  qualifiers=["pointsinthepaint", "fastbreak"], personId=11, playerNameI="A. One", scoreHome="2", assistPersonId=12),
-            event(3, "3pt", "BBB", subType="Jump Shot", isFieldGoal=1, shotResult="Missed", shotDistance=25.3, x=70.0, y=90.0, personId=21),
-            event(4, "rebound", "AAA", subType="defensive", personId=11),
+                  qualifiers=["pointsinthepaint", "fastbreak"], personId=11, playerNameI="A. One", scoreHome="2"),
+            event(3, "3pt", "BBB", subType="Jump Shot", isFieldGoal=1, shotResult="Missed", shotDistance=25.3, x=70.0, y=90.0,
+                  personId=21, blockPersonId=11, clock="PT11M10.00S"),
+            event(4, "rebound", "AAA", subType="defensive", personId=11, clock="PT11M08.00S"),
             event(5, "3pt", "AAA", subType="Jump Shot", isFieldGoal=1, shotResult="Made", shotDistance=24.0, x=28.0, y=80.5,
-                  qualifiers=["fromturnover"], personId=11, scoreHome="5"),
+                  qualifiers=["fromturnover"], personId=11, scoreHome="5", clock="PT10M50.00S"),
             event(6, "2pt", "BBB", subType="DUNK", isFieldGoal=1, shotResult="Made", shotDistance=0.9, x=94.0, y=50.0,
-                  qualifiers=["pointsinthepaint", "2ndchance"], personId=21, scoreHome="5", scoreAway="2"),
-            event(7, "freethrow", "BBB", subType="1 of 2", shotResult="Made", qualifiers=["2freethrow", "fastbreak"], personId=21, scoreHome="5", scoreAway="3"),
-            event(8, "freethrow", "BBB", subType="2 of 2", shotResult="Missed", qualifiers=["2freethrow", "fastbreak"], personId=21, scoreHome="5", scoreAway="3"),
-            event(9, "substitution", "AAA", subType="out", personId=11),
-            event(10, "heave", "AAA", subType="Jump Shot", shotDistance=55.9, x=45.0, y=50.0, qualifiers=["heave"], personId=12, clock="PT00M00.40S"),
+                  qualifiers=["pointsinthepaint", "2ndchance"], personId=21, scoreHome="5", scoreAway="2", clock="PT10M30.00S"),
+            event(7, "foul", "AAA", subType="personal", personId=11, foulDrawnPersonId=21, scoreHome="5", scoreAway="2", clock="PT06M00.00S"),
+            event(8, "freethrow", "BBB", subType="1 of 2", shotResult="Missed", qualifiers=["2freethrow", "fastbreak"], personId=21,
+                  scoreHome="5", scoreAway="2", clock="PT06M00.00S"),
+            event(9, "substitution", "AAA", subType="out", personId=11, clock="PT06M00.00S"),
+            event(10, "substitution", "AAA", subType="in", personId=12, clock="PT06M00.00S"),
+            event(11, "freethrow", "BBB", subType="2 of 2", shotResult="Made", qualifiers=["2freethrow", "fastbreak"], personId=21,
+                  scoreHome="5", scoreAway="3", clock="PT06M00.00S"),
+            event(12, "heave", "AAA", subType="Jump Shot", shotDistance=55.9, x=45.0, y=50.0, qualifiers=["heave"], personId=12, clock="PT00M00.40S"),
+            event(13, "period", subType="end", clock="PT00M00.00S"),
         ],
     },
 }
@@ -68,6 +74,11 @@ PLAY_BY_PLAY = {
 
 def team(code: str, score: int, stats: dict, players: list[dict]) -> dict:
     return {"teamId": 1 if code == "AAA" else 2, "teamCity": "Test", "teamName": code, "teamTricode": code, "score": score, "statistics": stats, "players": players}
+
+
+def player(person: int, name: str, minutes: str, points: int, plus_minus: float, starter: str = "0", **more) -> dict:
+    return {"personId": person, "name": name, "starter": starter, "played": "1", "status": "ACTIVE",
+            "statistics": {"minutes": minutes, "points": points, "plusMinusPoints": plus_minus}, **more}
 
 
 BOX_SCORE = {
@@ -85,9 +96,9 @@ BOX_SCORE = {
             {"fieldGoalsMade": 2, "fieldGoalsAttempted": 2, "threePointersMade": 1, "threePointersAttempted": 1, "reboundsTotal": 1, "turnoversTotal": 0,
              "pointsInThePaint": 2, "pointsFastBreak": 2, "pointsSecondChance": 0, "pointsFromTurnovers": 3},
             [
-                {"personId": 11, "name": "Alex One", "position": "G", "starter": "1", "played": "1", "status": "ACTIVE",
-                 "statistics": {"minutes": "PT34M12.00S", "points": 5, "reboundsTotal": 1, "plusMinusPoints": 2.0}},
-                {"personId": 12, "name": "Sam Two", "starter": "0", "played": "0", "status": "INACTIVE", "notPlayingReason": "INACTIVE_INJURY",
+                player(11, "Alex One", "PT06M00.00S", 5, 2.0, starter="1", position="G"),
+                player(12, "Sam Two", "PT06M00.00S", 0, 0.0),
+                {"personId": 13, "name": "Pat Three", "starter": "0", "played": "0", "status": "INACTIVE", "notPlayingReason": "INACTIVE_INJURY",
                  "notPlayingDescription": "Left Ankle; Sprain", "statistics": {"minutes": "PT00M00.00S", "points": 0}},
             ],
         ),
@@ -95,8 +106,10 @@ BOX_SCORE = {
             "BBB", 3,
             {"fieldGoalsMade": 1, "fieldGoalsAttempted": 2, "threePointersMade": 0, "threePointersAttempted": 1, "reboundsTotal": 0, "turnoversTotal": 1,
              "pointsInThePaint": 2, "pointsFastBreak": 1, "pointsSecondChance": 2, "pointsFromTurnovers": 0},
-            [{"personId": 21, "name": "Bo Three", "position": "C", "starter": "1", "played": "1", "status": "ACTIVE",
-              "statistics": {"minutes": "PT30M00.00S", "points": 3, "plusMinusPoints": -2.0}}],
+            [
+                player(21, "Bo Four", "PT12M00.00S", 3, -2.0, starter="1", position="C"),
+                player(22, "Cy Five", "PT12M00.00S", 0, -2.0, starter="1"),
+            ],
         ),
     },
 }
@@ -129,7 +142,7 @@ def test_build_tables():
     with tempfile.TemporaryDirectory() as folder:
         db = Path(folder) / "warehouse.duckdb"
         counts = lg.build(write_raw(Path(folder)), db)
-        assert (counts["games"], counts["team_game"], counts["player_game"], counts["events"], counts["shots"]) == (1, 2, 3, 10, 4)
+        assert (counts["games"], counts["team_game"], counts["player_game"], counts["events"], counts["shots"]) == (1, 2, 5, 13, 4)
         assert counts["checks"] == 12 and counts["checks_ok"] == 12 and not counts["mismatches"] and not counts["duplicates"]
         assert not list(Path(folder).glob("*.building*")), "the build file is renamed into place"
 
@@ -139,16 +152,31 @@ def test_build_tables():
         home = query(db, "SELECT opponent, is_home, won, points, opponent_points, paint_points, fastbreak_points, points_off_turnovers FROM team_game WHERE team = 'AAA'")[0]
         assert home == ("BBB", True, True, 5, 3, 2, 2, 3)
 
-        players = query(db, "SELECT person_id, starter, played, minutes, points, plus_minus, not_playing_reason FROM player_game ORDER BY person_id")
-        assert players[0] == (11, True, True, 34.2, 5, 2, None)
-        assert players[1] == (12, False, False, 0.0, 0, None, "INACTIVE_INJURY"), "a player who sat out is kept, with the reason"
+        players = query(db, "SELECT person_id, starter, played, minutes, seconds_played, points, plus_minus, not_playing_reason FROM player_game ORDER BY person_id")
+        assert players[0] == (11, True, True, 6.0, 360, 5, 2, None)
+        assert players[2] == (13, False, False, 0.0, 0, 0, None, "INACTIVE_INJURY"), "a player who sat out is kept, with the reason"
 
-        layup = query(db, "SELECT team, defending_team, made, points, in_paint, fastbreak, shot_distance, seconds_left_in_period, assist_person_id FROM events WHERE action_number = 2")[0]
-        assert layup == ("AAA", "BBB", True, 2, True, True, 2.0, 693.0, 12)
+        layup = query(db, "SELECT team, defending_team, made, points, in_paint, fastbreak, shot_distance, seconds_left_in_period FROM events WHERE action_number = 2")[0]
+        assert layup == ("AAA", "BBB", True, 2, True, True, 2.0, 693.0)
+        assert query(db, "SELECT block_person_id FROM shots WHERE action_number = 3")[0] == (11,)
         heave = query(db, "SELECT is_field_goal, made, points FROM events WHERE action_type = 'heave'")[0]
         assert heave == (False, None, 0), "a heave is not a field-goal attempt"
         assert query(db, "SELECT person_id, team FROM events WHERE action_number = 1")[0] == (None, None), "events with no player or team are empty, not 0"
         assert query(db, "SELECT count(*), sum(points) FROM shots WHERE defending_team = 'BBB'")[0] == (2, 5)
+
+        stints = query(db, "SELECT person_id, from_seconds_left, to_seconds_left, seconds, started_period, inferred FROM stints ORDER BY person_id")
+        assert stints == [
+            (11, 720.0, 360.0, 360.0, True, False),
+            (12, 360.0, 0.0, 360.0, False, False),
+            (21, 720.0, 0.0, 720.0, True, False),
+            (22, 720.0, 0.0, 720.0, True, True),
+        ], "starters are worked out from play, and a player with no events is added from the box score minutes"
+        orders = query(db, "SELECT action_number, order_number = lineup_order_number FROM events WHERE action_type = 'freethrow' ORDER BY 1")
+        assert orders == [(8, False), (11, False)], "free throws are placed at the foul"
+        checked = query(db, "SELECT person_id, stint_seconds, stint_plus_minus, time_ok, plus_minus_ok FROM player_checks ORDER BY person_id")
+        assert checked == [(11, 360, 2, True, True), (12, 360, 0, True, True), (21, 720, -2, True, True), (22, 720, -2, True, True)], \
+            "the free throw made after the substitution counts against the player who was on the floor at the foul"
+        assert (counts["stints"], counts["player_checks"], counts["time_ok"], counts["plus_minus_ok"]) == (4, 4, 4, 4)
         assert query(db, "SELECT fetched_at FROM pulls")[0] == ("2026-12-30T16:29:04+00:00",)
         assert query(db, "SELECT comment FROM duckdb_tables() WHERE table_name = 'events'")[0][0].startswith("One row per play-by-play event")
 
@@ -168,10 +196,11 @@ def test_rebuild_and_missing_feed():
         raw = write_raw(Path(folder))
         first = lg.build(raw, db)
         again = lg.build(raw, db)
-        assert first["events"] == again["events"] == 10, "building twice does not double the rows"
+        assert first["events"] == again["events"] == 13, "building twice does not double the rows"
     with tempfile.TemporaryDirectory() as folder:
         counts = lg.build(write_raw(Path(folder), play_by_play=None), Path(folder) / "w.duckdb")
         assert (counts["games"], counts["events"], counts["checks"], counts["games_with_events"]) == (1, 0, 0, 0)
+        assert (counts["stints"], counts["player_checks"]) == (0, 0)
     with tempfile.TemporaryDirectory() as folder:
         (Path(folder) / "raw").mkdir()
         try:
@@ -199,11 +228,11 @@ def test_ask():
         assert text.splitlines()[2].split() == ["AAA", "5"]
 
         code, text = run_ask("--db", str(db), "--tables")
-        assert code == 0 and "events (table, 10 rows)" in text and "shots (view, 4 rows)" in text and "Distance of the shot" in text
+        assert code == 0 and "events (table, 13 rows)" in text and "shots (view, 4 rows)" in text and "Distance of the shot" in text
 
         code, text = run_ask("--db", str(db), "DROP TABLE events")
         assert code == 1 and "did not run" in text, "the connection is read-only"
-        assert query(db, "SELECT count(*) FROM events")[0][0] == 10
+        assert query(db, "SELECT count(*) FROM events")[0][0] == 13
 
         code, text = run_ask("--db", str(Path(folder) / "missing.duckdb"), "SELECT 1")
         assert code == 1 and "load_games.py" in text

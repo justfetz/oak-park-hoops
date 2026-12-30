@@ -14,8 +14,10 @@ Tables
     player_game   one row per player per game, from the box score
     events        one row per play-by-play event
     shots         view: the field-goal attempts in events
+    stints        one row per stretch a player spent on the floor, rebuilt from substitutions
     pulls         one row per raw file saved, from the pull manifest
-    checks        totals rebuilt from events, compared with the box score
+    checks        team totals rebuilt from events, compared with the box score
+    player_checks each player's floor time and plus-minus rebuilt from stints, compared with the box score
     load_info     one row describing this build
 
 Rebuilding from the raw files every time means a game pulled again (a stat
@@ -28,7 +30,9 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import sys
+import tempfile
 from pathlib import Path
 
 import duckdb
@@ -161,11 +165,13 @@ COMMENTS = {
         "played": "True if the player entered the game.",
         "not_playing_reason": "Why a player who did not play was out, as the feed codes it. Empty for players who played.",
         "minutes": "Minutes played, as a decimal: 34.5 is 34 minutes 30 seconds.",
+        "seconds_played": "Time played in seconds, from the box score.",
         "plus_minus": "Team point margin while the player was on the floor.",
     }),
     "events": ("One row per play-by-play event. From the NBA live play-by-play feed.", {
         "action_number": "The feed's id for the event within its game. With game_id it identifies one event.",
         "order_number": "Sort by this for the order events happened in.",
+        "lineup_order_number": "Use this, not order_number, to decide who was on the floor. It differs only for free throws, which count for the players on the floor at the foul.",
         "seconds_left_in_period": "Game clock at the event, in seconds remaining in the period.",
         "team": "Team the event is credited to. Empty for events such as the start of a period.",
         "defending_team": "The other team in the game: the defense, when the event is a shot.",
@@ -181,10 +187,129 @@ COMMENTS = {
         "second_chance": "True if the feed tags the event as a second-chance opportunity.",
         "from_turnover": "True if the feed tags the event as coming off a turnover.",
     }),
+    "stints": ("One row per stretch a player spent on the floor without leaving, rebuilt from the substitution events. An event happened with a player on the floor when it shares the stint's game_id and period and its lineup_order_number is between from_order and to_order.", {
+        "from_order": "order_number of the event that starts the stint: the substitution in, or the first event of the period.",
+        "to_order": "order_number of the event that ends the stint: the substitution out, or the last event of the period.",
+        "seconds": "Length of the stint in game-clock seconds.",
+        "started_period": "True if the player was on the floor when the period began. The feed does not say who starts a period, so this is worked out from what the player did before any substitution.",
+        "inferred": "True if the whole-period stint was added because the player logged no event in the period and the box score minutes require it.",
+    }),
+    "player_checks": ("Each player's floor time and plus-minus rebuilt from stints, compared with the box score. Use a player's on-court and off-court numbers only from games where time_ok is true.", {
+        "time_ok": "True if the rebuilt floor time is within 2 seconds of the box score.",
+        "plus_minus_ok": "True if the rebuilt plus-minus equals the box score.",
+    }),
     "pulls": ("One row per raw file saved by pull_games.py, from its manifest. A game pulled twice has two rows per feed.", {}),
     "checks": ("Totals rebuilt from events, compared with the box score, per team per game. A row with ok = false needs a look before its game is used.", {}),
     "load_info": ("One row describing the build of this file.", {}),
 }
+
+
+NOT_ON_FLOOR = {"substitution", "timeout", "period", "game", "instantreplay", "stoppage", "ejection", "memo"}
+STINT_COLUMNS = (
+    "{'game_id': 'VARCHAR', 'team': 'VARCHAR', 'person_id': 'BIGINT', 'period': 'INTEGER', 'from_order': 'BIGINT', 'to_order': 'BIGINT', "
+    "'from_seconds_left': 'DOUBLE', 'to_seconds_left': 'DOUBLE', 'seconds': 'DOUBLE', 'started_period': 'BOOLEAN', 'inferred': 'BOOLEAN'}"
+)
+
+
+def period_seconds(period: int) -> float:
+    return 720.0 if period <= 4 else 300.0
+
+
+def stints_for_game(game_id: str, events: list[tuple], played: dict[int, tuple[str, int]]) -> list[dict]:
+    """Stretches each player spent on the floor in one game.
+
+    events: (order_number, period, seconds_left, action_type, sub_type, person_id, assist, block, steal, foul_drawn), in order.
+    played: person_id -> (team, seconds in the box score), for players who entered the game.
+
+    The feed records substitutions during a period but not who starts one. A player
+    started the period if, before any substitution of his own, he is subbed out or
+    takes part in a play. A player who logs nothing all period is added afterwards
+    when his team is short of five and the box score minutes call for it.
+    """
+    stints: list[dict] = []
+    periods: dict[int, list[tuple]] = {}
+    for row in events:
+        periods.setdefault(row[1], []).append(row)
+
+    def add(person, period, start, to_order, to_clock, inferred=False):
+        from_order, from_clock, started = start
+        stints.append({
+            "game_id": game_id, "team": played[person][0], "person_id": person, "period": period,
+            "from_order": from_order, "to_order": to_order, "from_seconds_left": from_clock, "to_seconds_left": to_clock,
+            "seconds": max(from_clock - to_clock, 0.0), "started_period": started, "inferred": inferred,
+        })
+
+    bounds = {}
+    for period, rows in periods.items():
+        first_order, last_order, length = rows[0][0], rows[-1][0], period_seconds(period)
+        bounds[period] = (first_order, last_order, length)
+        on: dict[int, tuple] = {}
+        left: set[int] = set()
+        clock = length
+        for order, _, seconds_left, action, sub_type, person, assist, block, steal, foul_drawn in rows:
+            if seconds_left is not None:
+                clock = seconds_left
+            if action == "substitution":
+                if person not in played:
+                    continue
+                if sub_type == "out":
+                    if person in on:
+                        add(person, period, on.pop(person), order, clock)
+                    elif person not in left:
+                        add(person, period, (first_order, length, True), order, clock)
+                    left.add(person)
+                elif sub_type == "in" and person not in on:
+                    on[person] = (order, clock, False)
+            elif action not in NOT_ON_FLOOR and not (action == "foul" and "technical" in (sub_type or "").lower()):
+                for involved in (person, assist, block, steal, foul_drawn):
+                    if involved in played and involved not in on and involved not in left:
+                        on[involved] = (first_order, length, True)
+        for person, start in on.items():
+            add(person, period, start, last_order, 0.0)
+
+    rebuilt: dict[int, float] = {}
+    for stint in stints:
+        rebuilt[stint["person_id"]] = rebuilt.get(stint["person_id"], 0.0) + stint["seconds"]
+    for period, (first_order, last_order, length) in sorted(bounds.items()):
+        for team in sorted({team for team, _ in played.values()}):
+            starters = sum(1 for s in stints if s["period"] == period and s["team"] == team and s["started_period"])
+            in_period = {s["person_id"] for s in stints if s["period"] == period}
+            short = sorted(
+                ((box - rebuilt.get(person, 0.0), person) for person, (side, box) in played.items() if side == team and person not in in_period),
+                reverse=True,
+            )
+            for missing, person in short:
+                if starters >= 5 or missing < length - 2:
+                    break
+                add(person, period, (first_order, length, True), last_order, 0.0, inferred=True)
+                rebuilt[person] = rebuilt.get(person, 0.0) + length
+                starters += 1
+    return stints
+
+
+def build_stints(con) -> None:
+    """Create the stints table from the events and the box score minutes."""
+    played: dict[str, dict[int, tuple[str, int]]] = {}
+    for game_id, person, team, seconds in con.execute("SELECT game_id, person_id, team, seconds_played FROM player_game WHERE played AND person_id IS NOT NULL").fetchall():
+        played.setdefault(game_id, {})[person] = (team, seconds or 0)
+    by_game: dict[str, list[tuple]] = {}
+    for row in con.execute("""
+        SELECT game_id, order_number, period, seconds_left_in_period, action_type, sub_type, person_id,
+               assist_person_id, block_person_id, steal_person_id, foul_drawn_person_id
+        FROM events WHERE period IS NOT NULL ORDER BY game_id, order_number
+    """).fetchall():
+        by_game.setdefault(row[0], []).append(row[1:])
+
+    rows = [stint for game_id, events in by_game.items() for stint in stints_for_game(game_id, events, played.get(game_id, {}))]
+    if not rows:
+        con.execute("CREATE TABLE stints (game_id VARCHAR, team VARCHAR, person_id BIGINT, period INTEGER, from_order BIGINT, to_order BIGINT, from_seconds_left DOUBLE, to_seconds_left DOUBLE, seconds DOUBLE, started_period BOOLEAN, inferred BOOLEAN)")
+        return
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "stints.jsonl"
+        with open(path, "w", encoding="utf-8") as out:
+            for row in rows:
+                out.write(json.dumps(row) + "\n")
+        con.execute(f"CREATE TABLE stints AS SELECT * FROM read_json('{path.as_posix().replace(chr(39), chr(39) * 2)}', format='newline_delimited', columns={STINT_COLUMNS}) ORDER BY game_id, period, from_order, person_id")
 
 
 def build(raw_dir: Path, db_path: Path) -> dict:
@@ -246,6 +371,7 @@ def build(raw_dir: Path, db_path: Path) -> dict:
                    p.notPlayingReason AS not_playing_reason,
                    p.notPlayingDescription AS not_playing_description,
                    round({clock_seconds('p.statistics.minutes')} / 60, 2) AS minutes,
+                   CAST(round({clock_seconds('p.statistics.minutes')}) AS INTEGER) AS seconds_played,
                    CAST(p.statistics.points AS INTEGER) AS points,
                    CAST(p.statistics.reboundsTotal AS INTEGER) AS rebounds,
                    CAST(p.statistics.reboundsOffensive AS INTEGER) AS offensive_rebounds,
@@ -276,6 +402,11 @@ def build(raw_dir: Path, db_path: Path) -> dict:
             SELECT u.game_id,
                    CAST(a.actionNumber AS INTEGER) AS action_number,
                    a.orderNumber AS order_number,
+                   CASE WHEN a.actionType = 'freethrow' THEN coalesce(
+                            max(CASE WHEN a.actionType = 'foul' THEN a.orderNumber END)
+                                OVER (PARTITION BY u.game_id, a.period ORDER BY a.orderNumber),
+                            a.orderNumber)
+                        ELSE a.orderNumber END AS lineup_order_number,
                    CAST(a.period AS INTEGER) AS period,
                    a.periodType AS period_type,
                    a.clock AS clock,
@@ -341,6 +472,33 @@ def build(raw_dir: Path, db_path: Path) -> dict:
             SELECT *, from_events = box_score AS ok FROM ({pieces}) ORDER BY game_id, team, measure
         """)
 
+        build_stints(con)
+        con.execute("""
+            CREATE TABLE player_checks AS
+            WITH floor_time AS (
+                SELECT game_id, person_id, sum(seconds) AS seconds, bool_or(inferred) AS inferred FROM stints GROUP BY game_id, person_id
+            ), scoring AS (
+                SELECT s.game_id, s.person_id, sum(CASE WHEN e.team = s.team THEN e.points ELSE -e.points END) AS plus_minus
+                FROM stints s
+                JOIN events e ON e.game_id = s.game_id AND e.period = s.period
+                             AND e.lineup_order_number BETWEEN s.from_order AND s.to_order AND e.points > 0
+                GROUP BY s.game_id, s.person_id
+            )
+            SELECT p.game_id, p.team, p.person_id, p.player,
+                   p.seconds_played AS box_seconds,
+                   CAST(round(coalesce(t.seconds, 0)) AS INTEGER) AS stint_seconds,
+                   p.plus_minus AS box_plus_minus,
+                   CAST(coalesce(sc.plus_minus, 0) AS INTEGER) AS stint_plus_minus,
+                   coalesce(t.inferred, false) AS inferred,
+                   abs(p.seconds_played - coalesce(t.seconds, 0)) <= 2 AS time_ok,
+                   p.plus_minus = coalesce(sc.plus_minus, 0) AS plus_minus_ok
+            FROM player_game p
+            LEFT JOIN floor_time t ON t.game_id = p.game_id AND t.person_id = p.person_id
+            LEFT JOIN scoring sc ON sc.game_id = p.game_id AND sc.person_id = p.person_id
+            WHERE p.played AND p.game_id IN (SELECT DISTINCT game_id FROM events)
+            ORDER BY p.game_id, p.team, p.person_id
+        """)
+
         duplicates = {
             "games": con.execute("SELECT count(*) - count(DISTINCT game_id) FROM games").fetchone()[0],
             "team_game": con.execute("SELECT count(*) - count(DISTINCT (game_id, team)) FROM team_game").fetchone()[0],
@@ -348,7 +506,10 @@ def build(raw_dir: Path, db_path: Path) -> dict:
             "events": con.execute("SELECT count(*) - count(DISTINCT (game_id, action_number)) FROM events").fetchone()[0],
         }
 
-        counts = {table: con.execute(f"SELECT count(*) FROM {table}").fetchone()[0] for table in ("games", "team_game", "player_game", "events", "shots", "pulls", "checks")}
+        counts = {table: con.execute(f"SELECT count(*) FROM {table}").fetchone()[0] for table in ("games", "team_game", "player_game", "events", "shots", "stints", "pulls", "checks", "player_checks")}
+        counts["time_ok"], counts["plus_minus_ok"], counts["both_ok"] = con.execute(
+            "SELECT count(*) FILTER (WHERE time_ok), count(*) FILTER (WHERE plus_minus_ok), count(*) FILTER (WHERE time_ok AND plus_minus_ok) FROM player_checks"
+        ).fetchone()
         counts["checks_ok"] = con.execute("SELECT count(*) FROM checks WHERE ok").fetchone()[0]
         counts["games_with_events"] = con.execute("SELECT count(DISTINCT game_id) FROM events").fetchone()[0]
         counts["duplicates"] = {table: number for table, number in duplicates.items() if number}
@@ -386,12 +547,14 @@ def main(argv: list[str] | None = None) -> int:
     counts = build(Path(args.raw), Path(args.db))
     span = f", {counts['first_date']} to {counts['last_date']}" if counts["first_date"] else ""
     print(f"Loaded {counts['games']} games{span} into {args.db}")
-    print(f"  team_game {counts['team_game']}, player_game {counts['player_game']}, events {counts['events']}, shots {counts['shots']}")
+    print(f"  team_game {counts['team_game']}, player_game {counts['player_game']}, events {counts['events']}, shots {counts['shots']}, stints {counts['stints']}")
     if counts["games_with_events"] != counts["games"]:
         print(f"  {counts['games_with_events']} games have play-by-play and {counts['games']} have a box score. Run the pull again to fill the gap.")
     print(f"  Checks: {counts['checks_ok']} of {counts['checks']} event totals match the box scores.")
     for game_id, team, measure, ours, theirs in counts["mismatches"]:
         print(f"    differs: {game_id} {team} {measure}: {ours} from events, {theirs} in the box score")
+    if counts["player_checks"]:
+        print(f"  Floor time rebuilt from substitutions matches the box score for {counts['time_ok']} of {counts['player_checks']} player-games; plus-minus matches for {counts['plus_minus_ok']}.")
     for table, number in counts["duplicates"].items():
         print(f"  WARNING: {table} has {number} duplicate rows. Do not use it until that is explained.")
     print("Next: python pipeline/ask.py --tables")
