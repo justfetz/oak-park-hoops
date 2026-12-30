@@ -1,0 +1,78 @@
+{
+ "from": "2026-11-14",
+ "through": "2026-12-29",
+ "games_per_team": 20,
+ "rim_feet": 4.0,
+ "league": {
+  "games": 304,
+  "rim_att": 14743,
+  "rim_made": 9642,
+  "rim_pct": 65.4
+ },
+ "player_games_checked": 6613,
+ "player_games_matching_box_score": 6613,
+ "players": [
+  {
+   "person_id": 203076,
+   "player": "Anthony Davis",
+   "team": "WAS",
+   "team_name": "Washington",
+   "first_game": "2026-11-15",
+   "last_game": "2026-12-27",
+   "team_games": 20,
+   "played": 16,
+   "games_matching_box_score": 16,
+   "minutes_on": 557,
+   "minutes_off": 403,
+   "on": {
+    "team_paint_per48": 47.6,
+    "opp_paint_per48": 46.5,
+    "team_points_per48": 109.8,
+    "opp_points_per48": 117.9,
+    "opp_rim_made": 178,
+    "opp_rim_att": 271,
+    "opp_rim_pct": 65.7
+   },
+   "off": {
+    "team_paint_per48": 34.5,
+    "opp_paint_per48": 45.0,
+    "team_points_per48": 107.0,
+    "opp_points_per48": 110.7,
+    "opp_rim_made": 124,
+    "opp_rim_att": 198,
+    "opp_rim_pct": 62.6
+   }
+  },
+  {
+   "person_id": 203110,
+   "player": "Draymond Green",
+   "team": "GSW",
+   "team_name": "Golden State",
+   "first_game": "2026-11-16",
+   "last_game": "2026-12-28",
+   "team_games": 20,
+   "played": 13,
+   "games_matching_box_score": 13,
+   "minutes_on": 337,
+   "minutes_off": 623,
+   "on": {
+    "team_paint_per48": 40.5,
+    "opp_paint_per48": 51.0,
+    "team_points_per48": 106.1,
+    "opp_points_per48": 118.2,
+    "opp_rim_made": 106,
+    "opp_rim_att": 166,
+    "opp_rim_pct": 63.9
+   },
+   "off": {
+    "team_paint_per48": 49.3,
+    "opp_paint_per48": 47.4,
+    "team_points_per48": 112.1,
+    "opp_points_per48": 111.8,
+    "opp_rim_made": 186,
+    "opp_rim_att": 263,
+    "opp_rim_pct": 70.7
+   }
+  }
+ ]
+}

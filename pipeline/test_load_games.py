@@ -19,6 +19,7 @@ import duckdb
 
 import ask
 import load_games as lg
+import on_off
 
 GAME_ID = "0022699001"
 
@@ -237,6 +238,23 @@ def test_rebuild_and_missing_feed():
             assert "Nothing to load" in str(stop)
         else:
             raise AssertionError("an empty raw folder should stop with a message")
+
+
+def test_on_off():
+    with tempfile.TemporaryDirectory() as folder:
+        db = Path(folder) / "w.duckdb"
+        lg.build(write_raw(Path(folder)), db)
+        result = on_off.compute(db, [(11, "AAA")])
+        assert (result["from"], result["through"]) == ("2026-12-29", "2026-12-29")
+        assert result["league"] == {"games": 1, "rim_att": 2, "rim_made": 2, "rim_pct": 100.0}
+        player = result["players"][0]
+        assert (player["player"], player["team_games"], player["played"], player["games_matching_box_score"]) == ("Alex One", 1, 1, 1)
+        assert (player["minutes_on"], player["minutes_off"]) == (6, 42), "off covers every team minute without him"
+        assert player["on"]["opp_rim_made"] == 1 and player["on"]["opp_rim_att"] == 1 and player["on"]["opp_rim_pct"] == 100.0
+        assert player["on"]["team_paint_per48"] == 16.0, "2 paint points in 6 minutes"
+        assert player["on"]["opp_points_per48"] == 24.0, "the free throw after his substitution still counts against him"
+        assert player["off"]["opp_rim_att"] == 0 and player["off"]["opp_rim_pct"] is None and player["off"]["opp_points_per48"] == 0.0
+        assert on_off.compute(db, [(11, "AAA")], games=0)["players"][0]["team_games"] == 0
 
 
 def run_ask(*arguments: str) -> tuple[int, str]:

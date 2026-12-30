@@ -71,6 +71,12 @@ These files are for private use on one computer. NBA.com's terms of use (section
 
 Every load rebuilds the file from the raw games, so a game pulled again replaces its old rows. The load prints how many event totals match the box scores; a difference is listed by game and team. It also prints how many players' floor time and plus-minus, rebuilt from substitutions, match the box score. `ask.py` opens the file read-only.
 
+`pipeline/on_off.py` compares a team with one player on the floor and off it. Finding No. 3 is this command, and its output is saved as `pipeline/snapshots/on_off_davis_green_2026-12-29.json`, which the site check compares the page against:
+
+```
+.venv\Scripts\python pipeline\on_off.py 203076:WAS 203110:GSW --from 2026-11-14 --through 2026-12-29 --games 20
+```
+
 For a query window in the browser, with the tables listed on the left, run `.venv\Scripts\python pipeline\browse.py`. It opens DuckDB's built-in UI with the warehouse attached read-only as `nba`.
 
 ## Golden evals
