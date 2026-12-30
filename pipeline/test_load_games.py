@@ -197,6 +197,18 @@ def test_substitution_logged_after_the_play():
         "a play logged just before the player's own substitution does not make him a starter, and a technical from the bench does not put him on the floor"
 
 
+def test_technical_free_throw_goes_to_the_technical_foul():
+    with tempfile.TemporaryDirectory() as folder:
+        plays = copy.deepcopy(PLAY_BY_PLAY)
+        plays["game"]["actions"].append(
+            event(15, "freethrow", "BBB", subType="1 of 1", descriptor="technical", shotResult="Missed", personId=21, clock="PT06M00.00S", orderNumber=107000)
+        )
+        db = Path(folder) / "w.duckdb"
+        lg.build(write_raw(Path(folder), play_by_play=plays), db)
+        placed = query(db, "SELECT action_number, lineup_order_number FROM events WHERE action_type = 'freethrow' ORDER BY order_number")
+        assert placed == [(8, 70000), (15, 105000), (11, 70000)], "the technical free throw sits at the technical foul; the others at the personal foul"
+
+
 def test_checks_catch_a_difference():
     with tempfile.TemporaryDirectory() as folder:
         wrong = copy.deepcopy(BOX_SCORE)

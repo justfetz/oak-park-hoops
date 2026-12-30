@@ -171,7 +171,7 @@ COMMENTS = {
     "events": ("One row per play-by-play event. From the NBA live play-by-play feed.", {
         "action_number": "The feed's id for the event within its game. With game_id it identifies one event.",
         "order_number": "Sort by this for the order events happened in.",
-        "lineup_order_number": "Use this, not order_number, to decide who was on the floor. It differs only for free throws, which count for the players on the floor at the personal foul that led to them.",
+        "lineup_order_number": "Use this, not order_number, to decide who was on the floor. It differs only for free throws, which count for the players on the floor at the foul that led to them.",
         "seconds_left_in_period": "Game clock at the event, in seconds remaining in the period.",
         "team": "Team the event is credited to. Empty for events such as the start of a period.",
         "defending_team": "The other team in the game: the defense, when the event is a shot.",
@@ -227,8 +227,8 @@ def stints_for_game(game_id: str, events: list[tuple], played: dict[int, tuple[s
     when his team is short of five and the box score minutes call for it.
 
     Free throws are handled in the events table: lineup_order_number places each one
-    at the personal foul that led to it, which is how the box score assigns
-    plus-minus. A technical free throw stays where it is.
+    at the foul that led to it, which is how the box score assigns plus-minus: a
+    technical free throw at the technical foul, any other at the personal foul.
     """
     stints: list[dict] = []
     periods: dict[int, list[tuple]] = {}
@@ -409,7 +409,11 @@ def build(raw_dir: Path, db_path: Path) -> dict:
             SELECT u.game_id,
                    CAST(a.actionNumber AS INTEGER) AS action_number,
                    a.orderNumber AS order_number,
-                   CASE WHEN a.actionType = 'freethrow' AND coalesce(a.descriptor, '') <> 'technical' THEN coalesce(
+                   CASE WHEN a.actionType = 'freethrow' AND coalesce(a.descriptor, '') = 'technical' THEN coalesce(
+                            max(CASE WHEN a.actionType = 'foul' AND coalesce(a.subType, '') = 'technical' THEN a.orderNumber END)
+                                OVER (PARTITION BY u.game_id, a.period ORDER BY a.orderNumber),
+                            a.orderNumber)
+                        WHEN a.actionType = 'freethrow' THEN coalesce(
                             max(CASE WHEN a.actionType = 'foul' AND coalesce(a.subType, '') <> 'technical' THEN a.orderNumber END)
                                 OVER (PARTITION BY u.game_id, a.period ORDER BY a.orderNumber),
                             a.orderNumber)
