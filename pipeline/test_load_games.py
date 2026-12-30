@@ -2,7 +2,7 @@
 
     python pipeline/test_load_games.py
 
-The game below is invented: two made-up teams, thirteen events in one period,
+The game below is invented: two made-up teams, fourteen events in one period,
 and a box score that agrees with them. Its field names and value types follow the first real pull.
 """
 
@@ -63,6 +63,7 @@ PLAY_BY_PLAY = {
                   scoreHome="5", scoreAway="2", clock="PT06M00.00S"),
             event(9, "substitution", "AAA", subType="out", personId=11, clock="PT06M00.00S"),
             event(10, "substitution", "AAA", subType="in", personId=12, clock="PT06M00.00S"),
+            event(14, "foul", "AAA", subType="technical", personId=12, clock="PT06M00.00S", orderNumber=105000),
             event(11, "freethrow", "BBB", subType="2 of 2", shotResult="Made", qualifiers=["2freethrow", "fastbreak"], personId=21,
                   scoreHome="5", scoreAway="3", clock="PT06M00.00S"),
             event(12, "heave", "AAA", subType="Jump Shot", shotDistance=55.9, x=45.0, y=50.0, qualifiers=["heave"], personId=12, clock="PT00M00.40S"),
@@ -142,7 +143,7 @@ def test_build_tables():
     with tempfile.TemporaryDirectory() as folder:
         db = Path(folder) / "warehouse.duckdb"
         counts = lg.build(write_raw(Path(folder)), db)
-        assert (counts["games"], counts["team_game"], counts["player_game"], counts["events"], counts["shots"]) == (1, 2, 5, 13, 4)
+        assert (counts["games"], counts["team_game"], counts["player_game"], counts["events"], counts["shots"]) == (1, 2, 5, 14, 4)
         assert counts["checks"] == 12 and counts["checks_ok"] == 12 and not counts["mismatches"] and not counts["duplicates"]
         assert not list(Path(folder).glob("*.building*")), "the build file is renamed into place"
 
@@ -173,12 +174,27 @@ def test_build_tables():
         ], "starters are worked out from play, and a player with no events is added from the box score minutes"
         orders = query(db, "SELECT action_number, order_number = lineup_order_number FROM events WHERE action_type = 'freethrow' ORDER BY 1")
         assert orders == [(8, False), (11, False)], "free throws are placed at the foul"
+        assert query(db, "SELECT lineup_order_number FROM events WHERE action_number = 11")[0] == (70000,), "at the personal foul, not the technical after it"
         checked = query(db, "SELECT person_id, stint_seconds, stint_plus_minus, time_ok, plus_minus_ok FROM player_checks ORDER BY person_id")
         assert checked == [(11, 360, 2, True, True), (12, 360, 0, True, True), (21, 720, -2, True, True), (22, 720, -2, True, True)], \
             "the free throw made after the substitution counts against the player who was on the floor at the foul"
         assert (counts["stints"], counts["player_checks"], counts["time_ok"], counts["plus_minus_ok"]) == (4, 4, 4, 4)
         assert query(db, "SELECT fetched_at FROM pulls")[0] == ("2026-12-30T16:29:04+00:00",)
         assert query(db, "SELECT comment FROM duckdb_tables() WHERE table_name = 'events'")[0][0].startswith("One row per play-by-play event")
+
+
+def test_substitution_logged_after_the_play():
+    events = [
+        (1, 1, 720.0, "period", "start", None, None, None, None, None),
+        (2, 1, 373.0, "jumpball", "recovered", 31, None, None, None, None),
+        (3, 1, 373.0, "substitution", "in", 31, None, None, None, None),
+        (4, 1, 124.0, "substitution", "out", 31, None, None, None, None),
+        (5, 1, 100.0, "foul", "technical", 31, None, None, None, None),
+        (6, 1, 0.0, "period", "end", None, None, None, None, None),
+    ]
+    stints = lg.stints_for_game("g", events, {31: ("CCC", 249)})
+    assert [(s["from_seconds_left"], s["to_seconds_left"], s["seconds"], s["started_period"]) for s in stints] == [(373.0, 124.0, 249.0, False)], \
+        "a play logged just before the player's own substitution does not make him a starter, and a technical from the bench does not put him on the floor"
 
 
 def test_checks_catch_a_difference():
@@ -196,7 +212,7 @@ def test_rebuild_and_missing_feed():
         raw = write_raw(Path(folder))
         first = lg.build(raw, db)
         again = lg.build(raw, db)
-        assert first["events"] == again["events"] == 13, "building twice does not double the rows"
+        assert first["events"] == again["events"] == 14, "building twice does not double the rows"
     with tempfile.TemporaryDirectory() as folder:
         counts = lg.build(write_raw(Path(folder), play_by_play=None), Path(folder) / "w.duckdb")
         assert (counts["games"], counts["events"], counts["checks"], counts["games_with_events"]) == (1, 0, 0, 0)
@@ -228,11 +244,11 @@ def test_ask():
         assert text.splitlines()[2].split() == ["AAA", "5"]
 
         code, text = run_ask("--db", str(db), "--tables")
-        assert code == 0 and "events (table, 13 rows)" in text and "shots (view, 4 rows)" in text and "Distance of the shot" in text
+        assert code == 0 and "events (table, 14 rows)" in text and "shots (view, 4 rows)" in text and "Distance of the shot" in text
 
         code, text = run_ask("--db", str(db), "DROP TABLE events")
         assert code == 1 and "did not run" in text, "the connection is read-only"
-        assert query(db, "SELECT count(*) FROM events")[0][0] == 13
+        assert query(db, "SELECT count(*) FROM events")[0][0] == 14
 
         code, text = run_ask("--db", str(Path(folder) / "missing.duckdb"), "SELECT 1")
         assert code == 1 and "load_games.py" in text
