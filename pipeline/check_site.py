@@ -7,7 +7,8 @@ Run from the repository root:
 It fails if any of these is false:
 
 1. Every decimal number printed in a page's text exists in the snapshot,
-   or is an average of the 30 team values.
+   is an average of the 30 team values, or exists in one of the on-floor and
+   off-floor result files (pipeline/snapshots/on_off_*.json).
 2. The rank claims finding No. 1 makes still hold in the snapshot.
 3. Nothing the redesign removed has come back.
 4. Every internal link and asset path points at a file that exists.
@@ -20,6 +21,7 @@ from __future__ import annotations
 
 import csv
 import html
+import json
 import re
 import sys
 from pathlib import Path
@@ -46,6 +48,25 @@ def allowed_numbers(rows: list[dict]) -> set[str]:
     ok.update(f"{sum(float(r[k]) for r in rows) / n * 100:.1f}" for k in SHARES)
     ok.update(f"{sum(float(r[k]) for r in rows) / n:.1f}" for k in PER_GAME)
     return ok
+
+
+def on_off_numbers() -> set[str]:
+    """Every decimal in the committed on-floor and off-floor result files."""
+    found: set[str] = set()
+
+    def walk(node) -> None:
+        if isinstance(node, dict):
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+        elif isinstance(node, float):
+            found.add(f"{node:.1f}")
+
+    for path in sorted((ROOT / "pipeline" / "snapshots").glob("on_off_*.json")):
+        walk(json.loads(path.read_text(encoding="utf-8")))
+    return found
 
 
 def rank(rows: list[dict], column: str, team: str, highest_first: bool) -> int:
@@ -75,7 +96,7 @@ def finding_1_claims(rows: list[dict]) -> dict[str, bool]:
 def main(snapshot_csv: str) -> int:
     with open(snapshot_csv, newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
-    ok_numbers = allowed_numbers(rows)
+    ok_numbers = allowed_numbers(rows) | on_off_numbers()
     problems: list[str] = []
     pages = sorted(SITE.rglob("*.html"))
 

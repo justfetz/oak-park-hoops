@@ -33,8 +33,9 @@
     <section>
       <h2>Working today</h2>
       <ol class="flow">
-        <li><b>Sources</b>Team tables from Basketball Reference and TeamRankings.</li>
+        <li><b>Sources</b>Team tables from Basketball Reference and TeamRankings, and play-by-play and box scores from NBA.com.</li>
         <li><b>Warehouse</b>One snapshot table in MotherDuck: 30 teams, through Dec. 26, 2026, loaded by hand as a first test.</li>
+        <li><b>Game store</b>A DuckDB file on one home computer: 304 games, Nov. 14 to Dec. 29, 2026, rebuilt from the raw games on every load and checked against the box scores.</li>
         <li><b>Published answers</b>A script runs each question's SQL and writes the results to static data files.</li>
         <li><b>Pages</b>The site reads those files. No database credentials reach the browser.</li>
       </ol>
@@ -51,27 +52,28 @@
             <tr><td>Basketball Reference</td><td>Shot shares, field-goal percentage at the rim, attempts and defensive rating for all 30 teams</td><td>Read by hand from the team tables. No API.</td><td><span class="status">In use</span></td></tr>
             <tr><td>TeamRankings</td><td>Points in the paint and fast-break points allowed</td><td>Read by hand. No API.</td><td><span class="status">In use</span></td></tr>
             <tr><td>MotherDuck</td><td>The warehouse: DuckDB running in the cloud</td><td>SQL, and Python through <code>duckdb.connect("md:nba")</code> with the access token kept in an environment variable</td><td><span class="status">In use</span></td></tr>
-            <tr><td>NBA live game feed</td><td>Today's scoreboard, play-by-play and box scores for each game</td><td>JSON over HTTPS through the open-source <code>nba_api</code> Python client. No key.</td><td><span class="status is-open">Next</span></td></tr>
-            <tr><td>NBA stats endpoints</td><td>The season's game list, league and team tables, shot charts with court locations</td><td><code>nba_api</code> again. No key.</td><td><span class="status is-open">Next</span></td></tr>
+            <tr><td>NBA live game feed</td><td>Today's scoreboard, play-by-play and box scores for each game</td><td>JSON over HTTPS through the open-source <code>nba_api</code> Python client, from a home computer. No key.</td><td><span class="status">In use</span></td></tr>
+            <tr><td>NBA stats endpoints</td><td>The season's game list, league and team tables, shot charts with court locations</td><td><code>nba_api</code> again. No key. Used for the game list.</td><td><span class="status">In use</span></td></tr>
+            <tr><td>DuckDB</td><td>The game store: an open-source database kept in one file</td><td>Python and SQL, on the same home computer</td><td><span class="status">In use</span></td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note">Tested December 29, 2026: neither NBA host answered requests sent from MotherDuck's own servers. So the pulls run from a home machine, and MotherDuck does the modeling.</p>
+      <p class="note">Tested December 29, 2026: neither NBA host answered requests sent from MotherDuck's own servers. So the pulls run from a home computer. Since December 30 the games are modeled there too, in DuckDB, and are not uploaded: NBA.com's terms of use do not allow a public site to keep a comprehensive, regularly updated database of its statistics without the NBA's consent. A finding quotes numbers from the store and credits NBA.com.</p>
     </section>
 
     <section>
-      <h2>How data gets into MotherDuck</h2>
+      <h2>How the data is loaded</h2>
       <div class="prose">
-        <p><strong>Today.</strong> There is one table. It was created with a SQL <code>CREATE TABLE</code> statement, with a primary key on season, date and team, and its 30 rows were loaded by hand. A comment on the table records where each column came from.</p>
-        <p><strong>The pipeline being built</strong> runs once a day, in this order.</p>
+        <p><strong>The snapshot.</strong> MotherDuck holds one table. It was created with a SQL <code>CREATE TABLE</code> statement, with a primary key on season, date and team, and its 30 rows were loaded by hand. A comment on the table records where each column came from.</p>
+        <p><strong>The game pipeline</strong> runs on a home computer, in this order.</p>
       </div>
       <ol class="flow">
-        <li class="is-planned"><b>Pull</b>A Python script asks for the games finished since the last run and saves each game's play-by-play and box score as raw JSON. It pulls the last few days again to catch stat corrections.</li>
-        <li class="is-planned"><b>Land</b>The script connects to MotherDuck through DuckDB and bulk-loads those files into raw tables. Loads are keyed on the game ID, so running one twice changes nothing.</li>
-        <li class="is-planned"><b>Model</b>SQL in MotherDuck turns the raw JSON into clean tables: games, events, shots and possessions.</li>
+        <li><b>Pull</b>A Python script asks for the games finished since the last run and saves each game's play-by-play and box score as raw JSON. It pulls the last few days again to catch stat corrections.</li>
+        <li><b>Load</b>A second script rebuilds the DuckDB file from every raw game. A game pulled again replaces its old rows, so running the load twice changes nothing.</li>
+        <li><b>Model</b>SQL turns the raw JSON into tables: games, team and player box scores, events, shots, and stints, which record who was on the floor.</li>
         <li class="is-planned"><b>Summarize</b>Team tables are rebuilt from possessions, so ratings and shot shares follow our own definitions.</li>
-        <li class="is-planned"><b>Check</b>Season totals are compared with Basketball Reference, and the ten golden questions run.</li>
-        <li class="is-planned"><b>Publish</b>The answer queries run and the site's data files are rewritten.</li>
+        <li><b>Check</b>Team totals rebuilt from the events are compared with each box score. So are each player's floor time and plus-minus, rebuilt from substitutions. On the first 304 games, 3,645 of 3,648 team totals and 6,613 of 6,613 player-games match.</li>
+        <li class="is-planned"><b>Publish</b>For now a finding's numbers are saved as a small result file in the repository, and the site check compares the page against it.</li>
       </ol>
       <p class="note">Solid boxes are running. Dashed boxes are planned.</p>
     </section>
@@ -85,16 +87,18 @@
           </thead>
           <tbody>
             <tr><td><code>main.team_defense_snapshot</code></td><td>Team, per snapshot date</td><td>season, as_of_date, team</td><td><span class="status">Exists</span></td></tr>
-            <tr><td><code>bronze.game_feed</code></td><td>Game, per feed, as raw JSON</td><td>game_id, feed</td><td><span class="status is-open">Planned</span></td></tr>
-            <tr><td><code>silver.games</code></td><td>Game</td><td>game_id</td><td><span class="status is-open">Planned</span></td></tr>
-            <tr><td><code>silver.events</code></td><td>Play-by-play event</td><td>game_id, event number</td><td><span class="status is-open">Planned</span></td></tr>
-            <tr><td><code>silver.shots</code></td><td>Field-goal attempt</td><td>game_id, event number</td><td><span class="status is-open">Planned</span></td></tr>
-            <tr><td><code>silver.possessions</code></td><td>Possession</td><td>game_id, possession number</td><td><span class="status is-open">Planned</span></td></tr>
-            <tr><td><code>gold.team_defense_daily</code></td><td>Team, per date. Replaces the snapshot.</td><td>season, as_of_date, team</td><td><span class="status is-open">Planned</span></td></tr>
+            <tr><td><code>games</code></td><td>Game</td><td>game_id</td><td><span class="status">Exists, local</span></td></tr>
+            <tr><td><code>team_game</code></td><td>Team, per game, from the box score</td><td>game_id, team</td><td><span class="status">Exists, local</span></td></tr>
+            <tr><td><code>player_game</code></td><td>Player, per game, including players who sat out</td><td>game_id, person_id</td><td><span class="status">Exists, local</span></td></tr>
+            <tr><td><code>events</code></td><td>Play-by-play event</td><td>game_id, action_number</td><td><span class="status">Exists, local</span></td></tr>
+            <tr><td><code>shots</code></td><td>Field-goal attempt, a view over events</td><td>game_id, action_number</td><td><span class="status">Exists, local</span></td></tr>
+            <tr><td><code>stints</code></td><td>Stretch a player spent on the floor</td><td>game_id, person_id, period, from_order</td><td><span class="status">Exists, local</span></td></tr>
+            <tr><td><code>checks</code>, <code>player_checks</code></td><td>Total compared with the box score</td><td>game_id, team or player</td><td><span class="status">Exists, local</span></td></tr>
+            <tr><td>Possessions and daily team tables</td><td>Possession; team, per date</td><td></td><td><span class="status is-open">Planned</span></td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note">Bronze holds what the source sent, untouched. Silver is cleaned and typed. Gold is what the site and the answers read.</p>
+      <p class="note">The snapshot table lives in MotherDuck. The game tables live in the DuckDB file on the home computer, next to the raw games they are rebuilt from.</p>
     </section>
 
     <section>
@@ -125,7 +129,7 @@
   <div class="wrap foot-grid">
     <p><strong>Oak Park Hoops</strong><br>NBA questions answered with data. The <a href="curriculum/index.html">youth curriculum</a> has its own section.</p>
     <p>No player names or individual results appear on this site.</p>
-    <p>NBA numbers come from Basketball Reference and TeamRankings, through games of December 26, 2026. Oak Park Hoops is not affiliated with the NBA or any team.</p>
+    <p>NBA numbers come from Basketball Reference, TeamRankings and NBA.com. Each finding names its source and the date it runs through. Oak Park Hoops is not affiliated with the NBA or any team.</p>
   </div>
 </footer>
 

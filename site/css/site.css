@@ -239,3 +239,30 @@ blockquote.own-words { margin: 0; padding-left: 0.9rem; border-left: 3px solid v
 .ledger.is-text .status { margin: 0; white-space: nowrap; }
 .foot a { color: inherit; }
 .ledger.is-text { min-width: 42rem; }
+
+/* On-floor and off-floor chart: two marks per row on a shared scale (js/dumbbell.js). */
+.plot-title { font: 700 1.05rem/1.3 var(--body); margin: 0.2rem 0 0; }
+.legend i.is-on { background: var(--oak); }
+.legend i.is-off { background: var(--sheet); border: 3px solid var(--dot); box-sizing: border-box; }
+.db-row { display: grid; grid-template-columns: minmax(8.5rem, 12rem) 1fr; gap: 0.2rem 1rem; align-items: center; padding-block: 0.85rem; border-top: 1px solid var(--rule); }
+.db-row:first-child { border-top: 0; }
+.db-name { display: grid; line-height: 1.25; margin: 0; }
+.db-name span { color: var(--ink-2); font-size: 0.9rem; }
+.db-track { position: relative; height: 2.9rem; margin-inline: 3.6rem; }
+.db-line { position: absolute; top: 0.9rem; height: 3px; margin-top: -1.5px; background: var(--ink-2); }
+.db-dot { position: absolute; top: 0.9rem; border-radius: 50%; transform: translate(-50%, -50%); box-sizing: border-box; }
+.db-dot.is-on { width: 1.15rem; height: 1.15rem; background: var(--oak); box-shadow: 0 0 0 2px var(--sheet); }
+.db-dot.is-off { width: 1rem; height: 1rem; background: var(--sheet); border: 4px solid var(--dot); }
+.db-val { display: inline-grid; margin-right: 1rem; line-height: 1.15; font-size: 0.85rem; color: var(--ink-2); white-space: nowrap; }
+.db-val b { color: var(--ink); font-size: 1.05rem; }
+.db-row.is-drawn .db-val { position: absolute; top: 0.05rem; margin: 0; }
+.db-row.is-drawn .db-val.is-low { transform: translateX(calc(-100% - 0.95rem)); text-align: right; }
+.db-row.is-drawn .db-val.is-high { transform: translateX(0.95rem); }
+.db-ref { position: absolute; top: -0.85rem; bottom: -0.85rem; border-left: 2px dashed var(--ink-2); margin-left: -1px; opacity: 0.7; }
+.db-row.db-axis { padding-block: 0.3rem 0; }
+.db-axis .db-track { height: 1.3rem; }
+.db-tick { position: absolute; top: 0; transform: translateX(-50%); font-size: 0.8rem; color: var(--ink-2); }
+@media (max-width: 34rem) {
+  .db-row { grid-template-columns: 1fr; }
+  .db-row.db-axis > span { display: none; }
+}
