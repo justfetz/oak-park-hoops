@@ -63,6 +63,29 @@ def test_run_skips_saved_seasons_and_stops_when_refused():
         assert len(table) == 4, "what was saved earlier is still reported"
 
 
+def test_build_threes():
+    import json
+    import build_threes as bt
+
+    headers = ["GAME_ID", "GAME_EVENT_ID", "PLAYER_NAME", "TEAM_ID", "PERIOD", "MINUTES_REMAINING", "SECONDS_REMAINING", "SHOT_TYPE", "SHOT_DISTANCE", "LOC_X", "LOC_Y", "SHOT_MADE_FLAG", "GAME_DATE", "HTM", "VTM"]
+    rows = [
+        ["0020900002", 9, "Test Player", 7, 1, 5, 0, "3PT Field Goal", 25, 10, 250, 1, "20091101", "AAA", "NJN"],
+        ["0020900001", 30, "Test Player", 7, 2, 1, 0, "3PT Field Goal", 24, None, None, 0, "20091030", "BBB", "AAA"],
+        ["0020900001", 12, "Test Player", 7, 1, 11, 30, "3PT Field Goal", 26, -76, 250, 1, "20091030", "BBB", "AAA"],
+        ["0020900001", 40, "Test Player", 7, 3, 2, 0, "2PT Field Goal", 2, 0, 10, 1, "20091030", "BBB", "AAA"],
+    ]
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "shots" / "7" / "2009-10_regular.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({"resultSets": [{"name": "Shot_Chart_Detail", "headers": headers, "rowSet": rows}]}), encoding="utf-8")
+        data = bt.build(Path(folder), 7)
+    assert data["teams"] == ["BBB", "BKN"], "the opponent is the other team, and New Jersey counts as Brooklyn"
+    assert data["shots"]["d"] == [0, 0, 2] and data["shots"]["x"] == [-76, 9999, 10], "in the order taken; a shot with no location is kept"
+    assert data["shots"]["f"] == [1, 0, 5], "made away, missed away, made at home"
+    assert data["totals"]["regular"] == {"made": 2, "taken": 3} and data["regular_season_marks"] == [{"n": 1, "i": 0}]
+    assert (data["first_day"], data["through"]) == ("2009-10-30", "2009-11-01")
+
+
 if __name__ == "__main__":
     for name, check in sorted(globals().items()):
         if name.startswith("test_") and callable(check):
