@@ -84,6 +84,17 @@ def test_game_lists():
     assert schedule[0]["matchup"] == "BOS @ CHI" and schedule[0]["game_date"] == "2026-12-26"
 
 
+def test_team_filter():
+    assert pg.matchup_teams("LAL vs. HOU") == {"LAL", "HOU"}
+    assert pg.matchup_teams("BOS @ CHI") == {"BOS", "CHI"}
+    assert pg.matchup_teams(None) == set()
+    games = pg.games_from_game_finder(GAME_FINDER)
+    assert [g["game_id"] for g in pg.games_for_teams(games, ["chi"])] == ["0022600420"], "codes are matched in any case"
+    assert [g["game_id"] for g in pg.games_for_teams(games, ["MIN", "BOS"])] == ["0022600420", "0022600431"]
+    assert pg.games_for_teams(games, ["GSW"]) == []
+    assert [g["game_id"] for g in pg.games_for_teams(pg.games_from_schedule(SCHEDULE), ["BOS"])] == ["0022600420"]
+
+
 def test_describe():
     shape = pg.describe_playbyplay(PLAY_BY_PLAY)
     assert shape["actions"] == 4 and shape["shots"] == 2

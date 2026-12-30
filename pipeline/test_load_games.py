@@ -1,0 +1,216 @@
+"""Offline checks for load_games.py and ask.py. No network.
+
+    python pipeline/test_load_games.py
+
+The game below is invented: two made-up teams, ten events, and a box score that
+agrees with them. Its field names and value types follow the first real pull.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import copy
+import io
+import json
+import tempfile
+from pathlib import Path
+
+import duckdb
+
+import ask
+import load_games as lg
+
+GAME_ID = "0022699001"
+
+
+def event(number: int, kind: str, team: str | None = None, **more) -> dict:
+    base = {
+        "actionNumber": number,
+        "orderNumber": number * 10000,
+        "period": 1,
+        "periodType": "REGULAR",
+        "clock": "PT11M33.00S",
+        "actionType": kind,
+        "qualifiers": [],
+        "personId": 0,
+        "isFieldGoal": 0,
+        "scoreHome": "0",
+        "scoreAway": "0",
+    }
+    if team:
+        base.update({"teamTricode": team, "teamId": 1 if team == "AAA" else 2})
+    base.update(more)
+    return base
+
+
+PLAY_BY_PLAY = {
+    "meta": {"version": 1},
+    "game": {
+        "gameId": GAME_ID,
+        "actions": [
+            event(1, "period", subType="start", clock="PT12M00.00S"),
+            event(2, "2pt", "AAA", subType="Layup", isFieldGoal=1, shotResult="Made", shotDistance=2.0, x=6.1, y=48.2,
+                  qualifiers=["pointsinthepaint", "fastbreak"], personId=11, playerNameI="A. One", scoreHome="2", assistPersonId=12),
+            event(3, "3pt", "BBB", subType="Jump Shot", isFieldGoal=1, shotResult="Missed", shotDistance=25.3, x=70.0, y=90.0, personId=21),
+            event(4, "rebound", "AAA", subType="defensive", personId=11),
+            event(5, "3pt", "AAA", subType="Jump Shot", isFieldGoal=1, shotResult="Made", shotDistance=24.0, x=28.0, y=80.5,
+                  qualifiers=["fromturnover"], personId=11, scoreHome="5"),
+            event(6, "2pt", "BBB", subType="DUNK", isFieldGoal=1, shotResult="Made", shotDistance=0.9, x=94.0, y=50.0,
+                  qualifiers=["pointsinthepaint", "2ndchance"], personId=21, scoreHome="5", scoreAway="2"),
+            event(7, "freethrow", "BBB", subType="1 of 2", shotResult="Made", qualifiers=["2freethrow", "fastbreak"], personId=21, scoreHome="5", scoreAway="3"),
+            event(8, "freethrow", "BBB", subType="2 of 2", shotResult="Missed", qualifiers=["2freethrow", "fastbreak"], personId=21, scoreHome="5", scoreAway="3"),
+            event(9, "substitution", "AAA", subType="out", personId=11),
+            event(10, "heave", "AAA", subType="Jump Shot", shotDistance=55.9, x=45.0, y=50.0, qualifiers=["heave"], personId=12, clock="PT00M00.40S"),
+        ],
+    },
+}
+
+
+def team(code: str, score: int, stats: dict, players: list[dict]) -> dict:
+    return {"teamId": 1 if code == "AAA" else 2, "teamCity": "Test", "teamName": code, "teamTricode": code, "score": score, "statistics": stats, "players": players}
+
+
+BOX_SCORE = {
+    "meta": {"version": 1},
+    "game": {
+        "gameId": GAME_ID,
+        "gameTimeUTC": "2026-12-30T03:30:00Z",
+        "gameEt": "2026-12-29T22:30:00-05:00",
+        "gameStatusText": "Final",
+        "period": 4,
+        "attendance": 18000,
+        "arena": {"arenaName": "Test Arena", "arenaCity": "Oak Park", "arenaState": "IL"},
+        "homeTeam": team(
+            "AAA", 5,
+            {"fieldGoalsMade": 2, "fieldGoalsAttempted": 2, "threePointersMade": 1, "threePointersAttempted": 1, "reboundsTotal": 1, "turnoversTotal": 0,
+             "pointsInThePaint": 2, "pointsFastBreak": 2, "pointsSecondChance": 0, "pointsFromTurnovers": 3},
+            [
+                {"personId": 11, "name": "Alex One", "position": "G", "starter": "1", "played": "1", "status": "ACTIVE",
+                 "statistics": {"minutes": "PT34M12.00S", "points": 5, "reboundsTotal": 1, "plusMinusPoints": 2.0}},
+                {"personId": 12, "name": "Sam Two", "starter": "0", "played": "0", "status": "INACTIVE", "notPlayingReason": "INACTIVE_INJURY",
+                 "notPlayingDescription": "Left Ankle; Sprain", "statistics": {"minutes": "PT00M00.00S", "points": 0}},
+            ],
+        ),
+        "awayTeam": team(
+            "BBB", 3,
+            {"fieldGoalsMade": 1, "fieldGoalsAttempted": 2, "threePointersMade": 0, "threePointersAttempted": 1, "reboundsTotal": 0, "turnoversTotal": 1,
+             "pointsInThePaint": 2, "pointsFastBreak": 1, "pointsSecondChance": 2, "pointsFromTurnovers": 0},
+            [{"personId": 21, "name": "Bo Three", "position": "C", "starter": "1", "played": "1", "status": "ACTIVE",
+              "statistics": {"minutes": "PT30M00.00S", "points": 3, "plusMinusPoints": -2.0}}],
+        ),
+    },
+}
+
+
+def write_raw(folder: Path, play_by_play: dict | None = PLAY_BY_PLAY, box_score: dict | None = BOX_SCORE) -> Path:
+    raw = folder / "raw"
+    for feed, payload in (("playbyplay", play_by_play), ("boxscore", box_score)):
+        if payload is None:
+            continue
+        path = raw / feed / "2026-27" / f"{GAME_ID}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+    (raw / "manifest.jsonl").write_text(
+        json.dumps({"game_id": GAME_ID, "feed": "playbyplay", "season": "2026-27", "fetched_at": "2026-12-30T16:29:04+00:00", "bytes": 10, "sha256": "0" * 64, "path": "x"}) + "\n",
+        encoding="utf-8",
+    )
+    return raw
+
+
+def query(db: Path, sql: str) -> list[tuple]:
+    con = duckdb.connect(str(db), read_only=True)
+    try:
+        return con.execute(sql).fetchall()
+    finally:
+        con.close()
+
+
+def test_build_tables():
+    with tempfile.TemporaryDirectory() as folder:
+        db = Path(folder) / "warehouse.duckdb"
+        counts = lg.build(write_raw(Path(folder)), db)
+        assert (counts["games"], counts["team_game"], counts["player_game"], counts["events"], counts["shots"]) == (1, 2, 3, 10, 4)
+        assert counts["checks"] == 12 and counts["checks_ok"] == 12 and not counts["mismatches"] and not counts["duplicates"]
+        assert not list(Path(folder).glob("*.building*")), "the build file is renamed into place"
+
+        game = query(db, "SELECT season, CAST(game_date AS VARCHAR), home_team, away_team, home_points, away_points, periods, arena FROM games")[0]
+        assert game == ("2026-27", "2026-12-29", "AAA", "BBB", 5, 3, 4, "Test Arena"), "the game is dated in Eastern time"
+
+        home = query(db, "SELECT opponent, is_home, won, points, opponent_points, paint_points, fastbreak_points, points_off_turnovers FROM team_game WHERE team = 'AAA'")[0]
+        assert home == ("BBB", True, True, 5, 3, 2, 2, 3)
+
+        players = query(db, "SELECT person_id, starter, played, minutes, points, plus_minus, not_playing_reason FROM player_game ORDER BY person_id")
+        assert players[0] == (11, True, True, 34.2, 5, 2, None)
+        assert players[1] == (12, False, False, 0.0, 0, None, "INACTIVE_INJURY"), "a player who sat out is kept, with the reason"
+
+        layup = query(db, "SELECT team, defending_team, made, points, in_paint, fastbreak, shot_distance, seconds_left_in_period, assist_person_id FROM events WHERE action_number = 2")[0]
+        assert layup == ("AAA", "BBB", True, 2, True, True, 2.0, 693.0, 12)
+        heave = query(db, "SELECT is_field_goal, made, points FROM events WHERE action_type = 'heave'")[0]
+        assert heave == (False, None, 0), "a heave is not a field-goal attempt"
+        assert query(db, "SELECT person_id, team FROM events WHERE action_number = 1")[0] == (None, None), "events with no player or team are empty, not 0"
+        assert query(db, "SELECT count(*), sum(points) FROM shots WHERE defending_team = 'BBB'")[0] == (2, 5)
+        assert query(db, "SELECT fetched_at FROM pulls")[0] == ("2026-12-30T16:29:04+00:00",)
+        assert query(db, "SELECT comment FROM duckdb_tables() WHERE table_name = 'events'")[0][0].startswith("One row per play-by-play event")
+
+
+def test_checks_catch_a_difference():
+    with tempfile.TemporaryDirectory() as folder:
+        wrong = copy.deepcopy(BOX_SCORE)
+        wrong["game"]["homeTeam"]["statistics"]["pointsInThePaint"] = 4
+        counts = lg.build(write_raw(Path(folder), box_score=wrong), Path(folder) / "w.duckdb")
+        assert counts["checks_ok"] == 11
+        assert counts["mismatches"] == [(GAME_ID, "AAA", "points in the paint", 2, 4)]
+
+
+def test_rebuild_and_missing_feed():
+    with tempfile.TemporaryDirectory() as folder:
+        db = Path(folder) / "w.duckdb"
+        raw = write_raw(Path(folder))
+        first = lg.build(raw, db)
+        again = lg.build(raw, db)
+        assert first["events"] == again["events"] == 10, "building twice does not double the rows"
+    with tempfile.TemporaryDirectory() as folder:
+        counts = lg.build(write_raw(Path(folder), play_by_play=None), Path(folder) / "w.duckdb")
+        assert (counts["games"], counts["events"], counts["checks"], counts["games_with_events"]) == (1, 0, 0, 0)
+    with tempfile.TemporaryDirectory() as folder:
+        (Path(folder) / "raw").mkdir()
+        try:
+            lg.build(Path(folder) / "raw", Path(folder) / "w.duckdb")
+        except SystemExit as stop:
+            assert "Nothing to load" in str(stop)
+        else:
+            raise AssertionError("an empty raw folder should stop with a message")
+
+
+def run_ask(*arguments: str) -> tuple[int, str]:
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = ask.main(list(arguments))
+    return code, out.getvalue()
+
+
+def test_ask():
+    with tempfile.TemporaryDirectory() as folder:
+        db = Path(folder) / "w.duckdb"
+        lg.build(write_raw(Path(folder)), db)
+
+        code, text = run_ask("--db", str(db), "SELECT team, sum(points) AS points FROM events WHERE team IS NOT NULL GROUP BY team ORDER BY team")
+        assert code == 0 and "AAA" in text and "(2 rows)" in text
+        assert text.splitlines()[2].split() == ["AAA", "5"]
+
+        code, text = run_ask("--db", str(db), "--tables")
+        assert code == 0 and "events (table, 10 rows)" in text and "shots (view, 4 rows)" in text and "Distance of the shot" in text
+
+        code, text = run_ask("--db", str(db), "DROP TABLE events")
+        assert code == 1 and "did not run" in text, "the connection is read-only"
+        assert query(db, "SELECT count(*) FROM events")[0][0] == 10
+
+        code, text = run_ask("--db", str(Path(folder) / "missing.duckdb"), "SELECT 1")
+        assert code == 1 and "load_games.py" in text
+
+
+if __name__ == "__main__":
+    for name, check in sorted(globals().items()):
+        if name.startswith("test_") and callable(check):
+            check()
+            print("ok", name)

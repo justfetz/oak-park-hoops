@@ -7,9 +7,8 @@ Source for oakparkhoops.com: NBA questions answered with data, and a free youth 
 - `site/` is the static site Netlify publishes. Plain HTML, CSS and JavaScript. There is no build step.
 - `site/data/` holds the data files the pages read. The pipeline writes them; do not edit them by hand.
 - `site/visuals/` holds standalone d3 pages (Twenty Rings, The Answer). Each keeps its own styles, data and credits.
-- `pipeline/` holds the scripts that load data and publish `site/data/`.
+- `pipeline/` holds the scripts that pull games, build the local warehouse and publish `site/data/`.
 - `evals/` holds the golden questions and the script that scores a text-to-SQL system against them.
-- `sql/` will hold the MotherDuck models.
 - `docs/` will hold the metric definitions.
 
 ## Deploy
@@ -29,16 +28,46 @@ The script prints column sums for the snapshot. Compare them with the same sums 
 
 ## Pull NBA games
 
-`pipeline/pull_games.py` saves each finished game's raw play-by-play and box score under `data/raw/`, which is not committed. Run it on a home computer: the NBA's servers do not answer cloud machines. On Windows:
+`pipeline/pull_games.py` saves each finished game's raw play-by-play and box score under `data/raw/`, which is not committed. Run it on a home computer: the NBA's servers do not answer cloud machines. On Windows, set up once:
 
 ```
-py -m venv .venv
-.venv\Scripts\activate
-pip install -r pipeline\requirements.txt
-python pipeline\pull_games.py --limit 3 --inspect
+py -3.13 -m venv .venv
+.venv\Scripts\python -m pip install -r pipeline\requirements.txt
 ```
 
-The last line pulls the three most recent games and prints their shape. Without `--limit` it pulls every finished game not saved yet, and it can be stopped and run again.
+Then pull:
+
+```
+.venv\Scripts\python pipeline\pull_games.py --limit 3 --inspect
+.venv\Scripts\python pipeline\pull_games.py --team GSW WAS
+.venv\Scripts\python pipeline\pull_games.py
+```
+
+The first line pulls the three most recent games and prints their shape. The second pulls only games involving the named teams. The third pulls every finished game not saved yet. Any of them can be stopped and run again.
+
+These files are for private use on one computer. NBA.com's terms of use (section 9, read December 30, 2026) allow its statistics for news reporting or private, non-commercial purposes with credit to NBA.com, and do not allow a website that keeps a comprehensive, regularly updated database of them without the NBA's consent. A number quoted in a finding, credited to NBA.com, reads as the first kind. A public page that queries these games reads as the second, and waits on that consent or on a different source. This is a plain reading of the terms, not legal advice: read section 9 at nba.com/termsofuse before relying on it.
+
+## The local warehouse
+
+`pipeline/load_games.py` rebuilds `data/warehouse.duckdb` from everything under `data/raw/`. DuckDB is a free, open-source database that lives in that one file. No network is used.
+
+```
+.venv\Scripts\python pipeline\load_games.py
+.venv\Scripts\python pipeline\ask.py --tables
+.venv\Scripts\python pipeline\ask.py "SELECT team, sum(points) AS points FROM events WHERE team IS NOT NULL GROUP BY team ORDER BY points DESC"
+```
+
+| Table | One row per |
+|---|---|
+| `games` | game |
+| `team_game` | team per game, from the box score |
+| `player_game` | player per game, including players who sat out and why |
+| `events` | play-by-play event, with shot distance, court position and paint, fast-break, second-chance and off-turnover tags |
+| `shots` | field-goal attempt (a view over `events`) |
+| `pulls` | raw file saved |
+| `checks` | total rebuilt from events and compared with the box score |
+
+Every load rebuilds the file from the raw games, so a game pulled again replaces its old rows. The load prints how many event totals match the box scores; a difference is listed by game and team. `ask.py` opens the file read-only.
 
 ## Golden evals
 

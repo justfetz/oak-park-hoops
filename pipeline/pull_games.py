@@ -1,14 +1,19 @@
 """Pull finished NBA games and save each game's raw play-by-play and box score.
 
-Run this on a computer the NBA's servers answer, such as a home machine. It does
-not touch MotherDuck. It only writes raw JSON files under data/raw/, which is
-not committed. Loading those files into the warehouse is a separate step.
+Run this on a computer the NBA's servers answer, such as a home machine. It only
+writes raw JSON files under data/raw/, which is not committed. Loading those
+files into the local warehouse is a separate step: pipeline/load_games.py.
 
     python pipeline/pull_games.py --limit 3 --inspect    first run: three games, and print their shape
+    python pipeline/pull_games.py --team GSW WAS         only games involving these teams
     python pipeline/pull_games.py                        every finished game not saved yet
     python pipeline/pull_games.py --lookback-days 3      also pull the last three days again
 
 Games already saved are skipped, so the script can be stopped and run again.
+
+The files are for private use on this computer. NBA.com's terms of use limit what
+may be published from them; see "Pull NBA games" in the README before a public
+page uses them.
 
 Requires Python 3.11+ and the packages in pipeline/requirements.txt.
 """
@@ -19,6 +24,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -68,6 +74,17 @@ def games_from_schedule(payload: dict) -> list[dict]:
             date = str(game.get("gameDateEst") or game.get("gameDateTimeUTC") or "")[:10]
             games.append({"game_id": game_id, "game_date": date, "matchup": f"{away} @ {home}"})
     return sorted(games, key=lambda g: (g["game_date"], g["game_id"]))
+
+
+def matchup_teams(matchup: str | None) -> set[str]:
+    """The two team codes in a matchup written like 'LAL vs. HOU' or 'BOS @ CHI'."""
+    return set(re.findall(r"\b[A-Z]{3}\b", matchup or ""))
+
+
+def games_for_teams(games: list[dict], teams: list[str]) -> list[dict]:
+    """Only the games that involve at least one of the given team codes."""
+    wanted = {team.upper() for team in teams}
+    return [game for game in games if matchup_teams(game.get("matchup")) & wanted]
 
 
 def describe_playbyplay(payload: dict) -> dict:
@@ -182,6 +199,7 @@ def fetch(feed: str, game_id: str) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Pull raw NBA play-by-play and box scores into data/raw/.")
     parser.add_argument("--season", default=season_string(dt.date.today()), help="for example 2026-27 (default: the current season)")
+    parser.add_argument("--team", nargs="+", metavar="CODE", help="only games involving these teams, by three-letter code, for example GSW WAS")
     parser.add_argument("--limit", type=int, default=None, help="pull at most this many games, newest first")
     parser.add_argument("--lookback-days", type=int, default=0, help="also pull games from the last N days again, to catch stat corrections")
     parser.add_argument("--pause", type=float, default=0.8, help="seconds to wait between requests (default 0.8)")
@@ -194,6 +212,14 @@ def main(argv: list[str] | None = None) -> int:
 
     games, source = list_games(args.season)
     print(f"{len(games)} finished regular-season games in {args.season} (from {source}).")
+    if args.team:
+        codes = [code.upper() for code in args.team]
+        known = set().union(*(matchup_teams(game.get("matchup")) for game in games)) if games else set()
+        unknown = [code for code in codes if code not in known]
+        if unknown:
+            print(f"No finished games found for: {', '.join(unknown)}. Team codes are three letters, such as GSW.")
+        games = games_for_teams(games, codes)
+        print(f"{len(games)} of them involve {', '.join(codes)}.")
     wanted = games_to_pull(games, out_dir, args.season, dt.date.today(), args.lookback_days)
     if args.limit is not None:
         wanted = wanted[: args.limit]
@@ -228,6 +254,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Saved {saved} files under {out_dir}.")
     for game_id, feed, why in failed:
         print(f"FAILED {game_id} {feed}: {why}")
+    if saved:
+        print("Next: python pipeline/load_games.py")
     return 1 if failed else 0
 
 
