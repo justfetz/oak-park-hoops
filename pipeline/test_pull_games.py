@@ -8,7 +8,9 @@ documentation. Replace them with trimmed real responses after the first pull.
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
+import io
 import json
 import tempfile
 from pathlib import Path
@@ -130,6 +132,33 @@ def test_save_and_resume():
         recent = pg.games_to_pull(games, out, "2026-27", today, lookback_days=3)
         assert [g["game_id"] for g in recent] == ["0022600431", "0022600420"], "lookback pulls saved games again"
         assert recent[1]["feeds"] == ["playbyplay", "boxscore"]
+
+
+def test_stops_when_the_server_refuses():
+    wanted = [{"game_id": f"00226000{n}", "game_date": f"2026-11-{n}", "matchup": "AAA @ BBB", "feeds": ["playbyplay", "boxscore"]} for n in (20, 13, 12, 11, 10)]
+
+    def run(known_game_answers: bool):
+        calls = []
+
+        def fake_fetch(feed, game_id):
+            calls.append((feed, game_id))
+            if game_id == "0022600020" and (known_game_answers or len(calls) <= 2):
+                return {"game": {"gameId": game_id}}
+            raise pg.Refused(403, "<html>Access Denied</html>")
+
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            saved, failed, stopped = pg.run_pull(wanted, Path(folder), "2026-27", 0, False, fake_fetch)
+        return saved, failed, stopped, calls
+
+    saved, failed, stopped, calls = run(known_game_answers=True)
+    assert saved == 2 and len(failed) == 6, "one game saved, then three games refused"
+    assert "0022600010" not in [game for _, game in calls], "the fifth game is never asked for"
+    assert calls[-1] == ("boxscore", "0022600020"), "it asks once for a game it already has"
+    assert "does not have the older games" in stopped and "2026-11-11" in stopped
+
+    saved, failed, stopped, calls = run(known_game_answers=False)
+    assert saved == 2 and "refusing every request" in stopped and "--pause" in stopped
+    assert [feed for feed, game in calls].count("playbyplay") == 4, "a refusal is not retried"
 
 
 if __name__ == "__main__":
