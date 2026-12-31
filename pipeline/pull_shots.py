@@ -170,7 +170,8 @@ def main(argv: list[str] | None = None) -> int:
         rows = [r for r in table if r[1] == kind]
         print(f"{'total':8} {kind:9} {sum(r[2] for r in rows):>5} {sum(r[3] for r in rows):>6} {sum(r[4] for r in rows):>5} {sum(r[5] for r in rows):>6} {sum(r[6] for r in rows):>7} {sum(r[7] for r in rows):>7}")
     if career_path.exists():
-        seasons = career_rows(json.loads(career_path.read_text(encoding="utf-8")))
+        # A traded season has a row per team and a TOT row; count it once.
+        seasons = [row for row in career_rows(json.loads(career_path.read_text(encoding="utf-8"))) if row.get("TEAM_ABBREVIATION") != "TOT"]
         totals = {key: sum(row.get(key) or 0 for row in seasons) for key in ("GP", "FGM", "FGA", "FTM", "FTA", "PTS")}
         print(f"Career, regular season, from the season totals: {totals['GP']} games, {totals['FGM']} of {totals['FGA']} field goals, {totals['FTM']} of {totals['FTA']} free throws, {totals['PTS']} points.")
     if stopped:

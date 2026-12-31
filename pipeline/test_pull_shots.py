@@ -87,6 +87,19 @@ def test_build_threes():
     assert data["shots"]["f"] == [1, 0, 5], "made away, missed away, made at home"
     assert data["totals"]["regular"] == {"made": 2, "taken": 3} and data["regular_season_marks"] == [{"n": 1, "i": 0}]
     assert (data["first_day"], data["through"]) == ("2009-10-30", "2009-11-01")
+    assert data["career"] is None
+
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "shots" / "7" / "2009-10_regular.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({"resultSets": [{"name": "Shot_Chart_Detail", "headers": headers, "rowSet": rows}]}), encoding="utf-8")
+        totals = ["SEASON_ID", "TEAM_ABBREVIATION", "GP", "FGM", "FGA", "FTM", "FTA", "PTS"]
+        (path.parent / "career.json").write_text(json.dumps({"resultSets": [{"name": "SeasonTotalsRegularSeason", "headers": totals, "rowSet": [
+            ["2007-08", "MIA", 33, 191, 329, 88, 178, 470], ["2007-08", "PHX", 28, 140, 229, 82, 160, 362], ["2007-08", "TOT", 61, 331, 558, 170, 338, 832]]}]}), encoding="utf-8")
+        everything = bt.build(Path(folder), 7, threes_only=False)
+    assert len(everything["shots"]["d"]) == 4, "with all shots the two-pointer is kept"
+    assert everything["career"]["regular"] == [{"season": "2007-08", "team": "MIA/PHX", "gp": 61, "fgm": 331, "fga": 558, "ftm": 170, "fta": 338, "pts": 832}], "a traded season is counted once"
+    assert everything["career"]["playoffs"] == []
 
 
 if __name__ == "__main__":
