@@ -79,6 +79,17 @@ Every load rebuilds the file from the raw games, so a game pulled again replaces
 
 For a query window in the browser, with the tables listed on the left, run `.venv\Scripts\python pipeline\browse.py`. It opens DuckDB's built-in UI with the warehouse attached read-only as `nba`.
 
+## The Curry visual
+
+`site/visuals/range/` draws every three Stephen Curry has taken, from the NBA's shot charts. To refresh its data on a home computer:
+
+```
+.venv\Scripts\python pipeline\pull_shots.py 201939 --first 2009
+.venv\Scripts\python pipeline\build_threes.py 201939 --out site\visuals\range\data.js
+```
+
+The first line pulls each season's shots with court coordinates into `data/raw/shots/`. The second keeps the threes, puts them in the order they were taken and writes the file the page reads.
+
 ## Golden evals
 
 `evals/golden_questions.json` holds ten questions that each have one right answer in the snapshot, with the hand-written SQL that computes it. `evals/run_golden.py` scores any text-to-SQL system against them: save the SQL the system wrote for each question under `evals/generated/`, run the script, and it writes pass or fail per question to `evals/results/`.

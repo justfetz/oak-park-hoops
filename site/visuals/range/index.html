@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Range: every three Stephen Curry has taken, 2009 to 2026</title>
+<meta name="description" content="Every three-pointer Stephen Curry has taken in the NBA, placed on the court where he took it. Press play and the three-point line draws itself.">
+<meta property="og:title" content="Range: every three Stephen Curry has taken">
+<meta property="og:description" content="Every three-pointer Stephen Curry has taken in the NBA, placed where he took it.">
+<meta property="og:image" content="https://oakparkhoops.com/visuals/range/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face { font-family: "Big Shoulders Display"; src: url("../../fonts/big-shoulders-display.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Libre Franklin"; src: url("../../fonts/libre-franklin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { --bg: #050D1A; --panel: #0A1830; --rule: #1D3154; --text: #EEF3FB; --dim: #93A6C6; --gold: #FFC72C; --miss: #5E86D6;
+        --display: "Big Shoulders Display", "Arial Narrow", sans-serif; --body: "Libre Franklin", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; background: radial-gradient(120% 60% at 50% 0%, #0C1F3F 0%, var(--bg) 60%) no-repeat var(--bg); color: var(--text); font: 400 1.0625rem/1.55 var(--body); font-variant-numeric: tabular-nums; }
+a { color: var(--gold); text-underline-offset: 0.18em; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.wrap { width: min(72rem, 100% - 2rem); margin-inline: auto; }
+.top { padding-block: 1rem 0; font-size: 0.95rem; }
+h1 { font: 900 clamp(4.5rem, 17vw, 12rem)/0.82 var(--display); letter-spacing: 0.01em; margin: 1.5rem 0 0; text-transform: uppercase; }
+.dek { max-width: 38rem; color: var(--dim); font-size: 1.15rem; margin: 1rem 0 1.5rem; }
+.dek b { color: var(--text); font-weight: 600; }
+h2 { font: 800 clamp(2rem, 5vw, 3.25rem)/1 var(--display); margin: 0 0 0.5rem; }
+.stage { position: relative; background: linear-gradient(180deg, #071326, #050D1A); border: 1px solid var(--rule); }
+.stage canvas { display: block; width: 100%; touch-action: pan-y; }
+.count { position: absolute; left: 4%; top: 3.5%; pointer-events: none; display: grid; }
+.count b { font: 900 clamp(3.2rem, 11vw, 8.5rem)/0.85 var(--display); color: var(--gold); }
+.count span { color: var(--text); font-size: clamp(0.9rem, 2vw, 1.2rem); margin-top: 0.4rem; }
+.count i { color: var(--dim); font-style: normal; font-size: clamp(0.8rem, 1.6vw, 1rem); }
+.tip { position: absolute; z-index: 2; pointer-events: none; background: #0F2344; border: 1px solid #2D4A7C; padding: 0.4rem 0.6rem; font-size: 0.85rem; line-height: 1.35; white-space: nowrap; transform: translate(-50%, calc(-100% - 14px)); }
+.tip b { color: var(--gold); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; padding-block: 1rem 0.5rem; }
+button { font: 600 0.95rem var(--body); color: var(--text); background: var(--panel); border: 1px solid #2D4A7C; padding: 0.5rem 0.9rem; cursor: pointer; }
+button:hover { border-color: var(--gold); }
+button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #1A1300; }
+#play { min-width: 6.5rem; background: var(--gold); border-color: var(--gold); color: #1A1300; font-weight: 700; }
+#scrub { flex: 1 1 16rem; accent-color: var(--gold); min-width: 12rem; }
+.modes { display: inline-flex; }
+.modes button + button { border-left: 0; }
+.controls label { color: var(--dim); font-size: 0.95rem; display: inline-flex; gap: 0.4rem; align-items: center; }
+.controls input[type="checkbox"] { accent-color: var(--gold); width: 1.05rem; height: 1.05rem; }
+.marks { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-bottom: 0.5rem; }
+.marks button { text-align: left; font-weight: 400; color: var(--dim); display: grid; line-height: 1.25; }
+.marks button b { color: var(--text); font: 800 1.35rem/1 var(--display); }
+.filter { color: var(--dim); margin: 0.25rem 0 0; }
+.filter b { color: var(--gold); }
+.band { padding-block: clamp(3rem, 7vw, 5rem) 0; }
+.band > p { color: var(--dim); max-width: 42rem; margin: 0 0 1.25rem; }
+.band > p b { color: var(--text); font-weight: 600; }
+#seasons svg { display: block; width: 100%; height: auto; overflow: visible; }
+#seasons text { fill: var(--dim); font: 400 12px var(--body); }
+#seasons .mean { fill: var(--text); font-weight: 600; }
+.teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.6rem; }
+.teams button { padding: 0.5rem 0.55rem 0.6rem; text-align: left; display: grid; gap: 0.15rem; font-weight: 400; background: #071427; border-color: var(--rule); }
+.teams canvas { width: 100%; display: block; }
+.teams b { font: 800 1.15rem/1.1 var(--display); letter-spacing: 0.01em; }
+.teams span { color: var(--dim); font-size: 0.8rem; line-height: 1.3; }
+.teams span em { color: var(--gold); font-style: normal; font-weight: 600; }
+.teams i { display: block; height: 3px; background: var(--gold); margin-top: 0.2rem; }
+footer { color: var(--dim); font-size: 0.9rem; padding-block: 3.5rem 4rem; max-width: 46rem; }
+footer p { margin: 0 0 0.6rem; }
+.poster-only { display: none; }
+body.poster { width: 1728px; background: var(--bg); }
+body.poster .wrap { width: 1560px; }
+body.poster .top, body.poster .controls, body.poster .marks, body.poster .filter, body.poster .screen-only { display: none; }
+body.poster h1 { font-size: 300px; margin-top: 56px; }
+body.poster .dek { font-size: 26px; max-width: 1100px; margin-bottom: 28px; }
+body.poster .band { padding-top: 44px; }
+body.poster .teams { grid-template-columns: repeat(10, 1fr); gap: 8px; }
+body.poster .teams span { font-size: 12.5px; }
+body.poster footer { max-width: none; padding-block: 30px 40px; font-size: 15px; }
+body.poster .poster-only { display: block; }
+body.poster span.poster-only { display: inline; }
+@media (max-width: 40rem) { .count { top: 2.5%; } .modes { width: 100%; } .modes button { flex: 1; padding-inline: 0.4rem; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="top"><a href="../index.html">← Oak Park Hoops visuals</a></p>
+  <main>
+    <h1>Range</h1>
+    <p class="dek">Every three-pointer <b>Stephen Curry</b> has taken in the NBA, placed where he took it. <span class="screen-only">Press play. The three-point line draws itself, and then he walks past it.</span><span class="poster-only" id="poster-line"></span></p>
+
+    <div class="stage" id="stage">
+      <canvas id="court" role="img" aria-label="A half court with one dot for every three-pointer Stephen Curry has made. The dots trace the three-point line and thin out toward midcourt."></canvas>
+      <p class="count" aria-live="off"><b id="made">0</b><span id="taken"></span><i id="when"></i></p>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+
+    <div class="controls">
+      <button id="play" type="button">Play</button>
+      <input id="scrub" type="range" min="0" max="1" step="1" value="0" aria-label="Move through his career, shot by shot">
+      <span class="modes" role="group" aria-label="Which games">
+        <button type="button" data-mode="regular" aria-pressed="true">Regular season</button><button type="button" data-mode="playoffs" aria-pressed="false">Playoffs</button><button type="button" data-mode="both" aria-pressed="false">Both</button>
+      </span>
+      <label><input id="misses" type="checkbox"> Show misses</label>
+      <label><input id="lines" type="checkbox" checked> Show the court</label>
+    </div>
+    <div class="marks" id="marks" aria-label="Jump to a moment"></div>
+    <p class="filter" id="filter" hidden>Showing only threes against <b></b>. <button type="button">Show every opponent</button></p>
+
+    <section class="band">
+      <h2>The shot moved back</h2>
+      <p id="back-note"></p>
+      <div id="seasons"></div>
+    </section>
+
+    <section class="band">
+      <h2>Against everyone</h2>
+      <p>One court for each opponent, with the threes he has made against them. <span class="screen-only">Choose a team to see only those shots on the big court.</span></p>
+      <p class="screen-only order"><span class="modes" role="group" aria-label="Order the teams"><button type="button" data-order="made" aria-pressed="true">Most made first</button><button type="button" data-order="pct" aria-pressed="false">Best percentage first</button></span></p>
+      <div class="teams" id="teams"></div>
+    </section>
+
+    <footer>
+      <p id="credit-counts"></p>
+      <p>Shot locations are the NBA's own, as recorded in its shot charts, pulled on December 30, 2026 with the open-source <code>nba_api</code> client. Source: NBA.com. Oak Park Hoops is not affiliated with the NBA or any team.</p>
+      <p class="screen-only"><a href="range-poster.pdf">Download the poster (PDF)</a>. Built with D3. <a href="../index.html">More visuals</a> from <a href="../../index.html">Oak Park Hoops</a>.</p>
+      <p class="poster-only">oakparkhoops.com/visuals/range</p>
+    </footer>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="data.js"></script>
+<script src="range.js"></script>
+</body>
+</html>
