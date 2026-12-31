@@ -31,6 +31,9 @@ SEASON = chart([
 def test_seasons_and_summary():
     assert ps.seasons_between(2009, dt.date(2010, 12, 1)) == ["2009-10", "2010-11"]
     assert ps.seasons_between(2026, dt.date(2026, 12, 30)) == ["2026-27"]
+    assert ps.seasons_between(1996, dt.date(2026, 12, 30), 1998) == ["1996-97", "1997-98", "1998-99"], "a retired player's seasons stop where he did"
+    career = {"resultSets": [{"name": "SeasonTotalsRegularSeason", "headers": ["SEASON_ID", "FTA"], "rowSet": [["1996-97", 479]]}]}
+    assert ps.career_rows(career) == [{"SEASON_ID": "1996-97", "FTA": 479}] and ps.career_rows(career, "SeasonTotalsPostSeason") == []
     assert ps.summarize(SEASON) == {"shots": 3, "made": 2, "threes": 2, "threes_made": 1, "with_location": 3, "games": 2}
     assert ps.summarize(chart([])) == {"shots": 0, "made": 0, "threes": 0, "threes_made": 0, "with_location": 0, "games": 0}
 

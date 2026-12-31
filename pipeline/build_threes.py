@@ -34,7 +34,7 @@ def day(text: str) -> dt.date:
 def build(raw_dir: Path, person_id: int) -> dict:
     folder = raw_dir / "shots" / str(person_id)
     rows = []
-    for path in sorted(folder.glob("*.json")):
+    for path in sorted(folder.glob("*_*.json")):
         season, kind = path.stem.split("_")
         for row in ps.shot_rows(json.loads(path.read_text(encoding="utf-8"))):
             if str(row.get("SHOT_TYPE", "")).startswith("3PT"):
