@@ -90,6 +90,13 @@ For a query window in the browser, with the tables listed on the left, run `.ven
 
 The first line pulls each season's shots with court coordinates into `data/raw/shots/`. The second keeps the threes, puts them in the order they were taken and writes the file the page reads.
 
+`site/visuals/paint/` is the companion for Shaquille O'Neal: every shot from 1996-97 on, his free throws by season, and both players on one court. Its data was built once, since he is retired:
+
+```
+.venv\Scripts\python pipeline\pull_shots.py 406 --first 1996 --last 2010
+.venv\Scripts\python pipeline\build_threes.py 406 --all-shots --var PAINT_DATA --out site\visuals\paint\data.js
+```
+
 ## Golden evals
 
 `evals/golden_questions.json` holds ten questions that each have one right answer in the snapshot, with the hand-written SQL that computes it. `evals/run_golden.py` scores any text-to-SQL system against them: save the SQL the system wrote for each question under `evals/generated/`, run the script, and it writes pass or fail per question to `evals/results/`.

@@ -1,6 +1,12 @@
 """Pull every shot one player has taken, with court coordinates, season by season.
 
-    python pipeline/pull_shots.py 201939 --first 2009     Stephen Curry, 2009-10 to now
+    python pipeline/pull_shots.py 201939 --first 2009                 Stephen Curry, 2009-10 to now
+    python pipeline/pull_shots.py 406 --first 1996 --last 2010        Shaquille O'Neal, 1996-97 to 2010-11
+
+The NBA's shot charts start in 1996-97; earlier seasons come back empty. For a
+retired player, give --last so the script does not ask for seasons he never
+played. Each run also saves the player's season-by-season totals (games, field
+goals, free throws) as career.json: one more request.
 
 Saves one raw JSON file per season and season type (regular season, playoffs)
 under data/raw/shots/<player id>/, which is not committed. Seasons already saved
@@ -28,10 +34,31 @@ ROOT = Path(__file__).resolve().parent.parent
 KINDS = (("Regular Season", "regular"), ("Playoffs", "playoffs"))
 
 
-def seasons_between(first_year: int, today: dt.date) -> list[str]:
-    """Season labels from the one starting in first_year through the current one."""
-    last_year = int(pg.season_string(today)[:4])
+def seasons_between(first_year: int, today: dt.date, last_year: int | None = None) -> list[str]:
+    """Season labels from the one starting in first_year through last_year, or through the current one."""
+    current = int(pg.season_string(today)[:4])
+    last_year = current if last_year is None else min(last_year, current)
     return [f"{year}-{str(year + 1)[-2:]}" for year in range(first_year, last_year + 1)]
+
+
+def fetch_career(person_id: int) -> dict:
+    """Season-by-season totals for one player: one request."""
+    from nba_api.stats.endpoints import playercareerstats
+
+    endpoint = playercareerstats.PlayerCareerStats(player_id=person_id, per_mode36="Totals", timeout=30, get_request=False)
+    try:
+        endpoint.get_request()
+    except ValueError:
+        response = getattr(endpoint, "nba_response", None)
+        raise pg.Refused(getattr(response, "_status_code", None), response.get_response() if response is not None else "") from None
+    return endpoint.get_dict()
+
+
+def career_rows(payload: dict, name: str = "SeasonTotalsRegularSeason") -> list[dict]:
+    for result in payload.get("resultSets", []):
+        if result.get("name") == name:
+            return [dict(zip(result["headers"], row)) for row in result["rowSet"]]
+    return []
 
 
 def shot_rows(payload: dict) -> list[dict]:
@@ -108,7 +135,7 @@ def run(person_id: int, seasons: list[str], out_dir: Path, pause: float, current
                 break
 
     table = []
-    for path in sorted(folder.glob("*.json")):
+    for path in sorted(folder.glob("*_*.json")):
         season, kind = path.stem.split("_")
         s = summarize(json.loads(path.read_text(encoding="utf-8")))
         table.append((season, kind, s["games"], s["shots"], s["made"], s["threes"], s["threes_made"], s["with_location"]))
@@ -118,7 +145,8 @@ def run(person_id: int, seasons: list[str], out_dir: Path, pause: float, current
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Pull every shot one player has taken, with court coordinates.")
     parser.add_argument("person_id", type=int, help="the NBA's id for the player, for example 201939 for Stephen Curry")
-    parser.add_argument("--first", type=int, required=True, metavar="YEAR", help="the year his first season started, for example 2009")
+    parser.add_argument("--first", type=int, required=True, metavar="YEAR", help="the year the first season to pull started, for example 2009")
+    parser.add_argument("--last", type=int, metavar="YEAR", help="the year his last season started, for a retired player (default: the current season)")
     parser.add_argument("--pause", type=float, default=2.0, help="seconds to wait between requests (default 2)")
     parser.add_argument("--out", default=str(ROOT / "data" / "raw"), help="folder for raw files (default data/raw)")
     args = parser.parse_args(argv)
@@ -126,7 +154,14 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     today = dt.date.today()
-    table, stopped = run(args.person_id, seasons_between(args.first, today), out_dir, args.pause, pg.season_string(today))
+    table, stopped = run(args.person_id, seasons_between(args.first, today, args.last), out_dir, args.pause, pg.season_string(today))
+
+    career_path = out_dir / "shots" / str(args.person_id) / "career.json"
+    if not stopped and (not career_path.exists() or args.last is None):
+        try:
+            pg.save_raw(out_dir, "shots", str(args.person_id), "career", pg.with_retries("career totals", lambda: fetch_career(args.person_id)))
+        except Exception as error:  # noqa: BLE001
+            print(f"Career totals: the server did not send them ({type(error).__name__}). Run the same line again later.")
 
     print(f"{'season':8} {'type':9} {'games':>5} {'shots':>6} {'made':>5} {'threes':>6} {'3s made':>7} {'located':>7}")
     for row in table:
@@ -134,6 +169,11 @@ def main(argv: list[str] | None = None) -> int:
     for kind in ("regular", "playoffs"):
         rows = [r for r in table if r[1] == kind]
         print(f"{'total':8} {kind:9} {sum(r[2] for r in rows):>5} {sum(r[3] for r in rows):>6} {sum(r[4] for r in rows):>5} {sum(r[5] for r in rows):>6} {sum(r[6] for r in rows):>7} {sum(r[7] for r in rows):>7}")
+    if career_path.exists():
+        # A traded season has a row per team and a TOT row; count it once.
+        seasons = [row for row in career_rows(json.loads(career_path.read_text(encoding="utf-8"))) if row.get("TEAM_ABBREVIATION") != "TOT"]
+        totals = {key: sum(row.get(key) or 0 for row in seasons) for key in ("GP", "FGM", "FGA", "FTM", "FTA", "PTS")}
+        print(f"Career, regular season, from the season totals: {totals['GP']} games, {totals['FGM']} of {totals['FGA']} field goals, {totals['FTM']} of {totals['FTA']} free throws, {totals['PTS']} points.")
     if stopped:
         print(stopped)
         return 1
