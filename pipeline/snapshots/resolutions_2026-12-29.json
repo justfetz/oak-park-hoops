@@ -1,0 +1,308 @@
+{
+ "from": "2026-11-14",
+ "through": "2026-12-29",
+ "games": 304,
+ "rim_feet": 4,
+ "teams": [
+  {
+   "team": "MIN",
+   "name": "Minnesota",
+   "games": 22,
+   "metric": "ft_pct",
+   "value": 68.1,
+   "rank": 30,
+   "league": 77.6,
+   "z": 3.06
+  },
+  {
+   "team": "UTA",
+   "name": "Utah",
+   "games": 20,
+   "metric": "opp_fastbreak",
+   "value": 19.0,
+   "rank": 30,
+   "league": 13.4,
+   "z": 2.63
+  },
+  {
+   "team": "OKC",
+   "name": "Oklahoma City",
+   "games": 20,
+   "metric": "assisted_pct",
+   "value": 56.1,
+   "rank": 30,
+   "league": 65.6,
+   "z": 2.34
+  },
+  {
+   "team": "NOP",
+   "name": "New Orleans",
+   "games": 20,
+   "metric": "assisted_pct",
+   "value": 56.2,
+   "rank": 29,
+   "league": 65.6,
+   "z": 2.31
+  },
+  {
+   "team": "BKN",
+   "name": "Brooklyn",
+   "games": 22,
+   "metric": "paint",
+   "value": 37.9,
+   "rank": 30,
+   "league": 46.4,
+   "z": 2.09
+  },
+  {
+   "team": "SAC",
+   "name": "Sacramento",
+   "games": 19,
+   "metric": "opp_rim_pct",
+   "value": 72.0,
+   "rank": 30,
+   "league": 65.6,
+   "z": 2.04
+  },
+  {
+   "team": "ATL",
+   "name": "Atlanta",
+   "games": 19,
+   "metric": "three_pct",
+   "value": 32.2,
+   "rank": 30,
+   "league": 35.9,
+   "z": 2.0
+  },
+  {
+   "team": "POR",
+   "name": "Portland",
+   "games": 21,
+   "metric": "three_pct",
+   "value": 32.3,
+   "rank": 29,
+   "league": 35.9,
+   "z": 1.96
+  },
+  {
+   "team": "PHX",
+   "name": "Phoenix",
+   "games": 21,
+   "metric": "assisted_pct",
+   "value": 58.2,
+   "rank": 28,
+   "league": 65.6,
+   "z": 1.83
+  },
+  {
+   "team": "CHA",
+   "name": "Charlotte",
+   "games": 20,
+   "metric": "fastbreak",
+   "value": 9.3,
+   "rank": 30,
+   "league": 13.4,
+   "z": 1.76
+  },
+  {
+   "team": "PHI",
+   "name": "Philadelphia",
+   "games": 20,
+   "metric": "opp_second",
+   "value": 17.6,
+   "rank": 30,
+   "league": 15.3,
+   "z": 1.75
+  },
+  {
+   "team": "BOS",
+   "name": "Boston",
+   "games": 20,
+   "metric": "paint",
+   "value": 39.3,
+   "rank": 29,
+   "league": 46.4,
+   "z": 1.74
+  },
+  {
+   "team": "GSW",
+   "name": "Golden State",
+   "games": 20,
+   "metric": "turnovers",
+   "value": 17.0,
+   "rank": 29,
+   "league": 14.8,
+   "z": 1.66
+  },
+  {
+   "team": "MIA",
+   "name": "Miami",
+   "games": 20,
+   "metric": "ft_pct",
+   "value": 72.6,
+   "rank": 29,
+   "league": 77.6,
+   "z": 1.61
+  },
+  {
+   "team": "TOR",
+   "name": "Toronto",
+   "games": 20,
+   "metric": "three_pct",
+   "value": 33.1,
+   "rank": 28,
+   "league": 35.9,
+   "z": 1.53
+  },
+  {
+   "team": "CLE",
+   "name": "Cleveland",
+   "games": 19,
+   "metric": "fastbreak",
+   "value": 9.9,
+   "rank": 28,
+   "league": 13.4,
+   "z": 1.51
+  },
+  {
+   "team": "LAC",
+   "name": "L.A. Clippers",
+   "games": 21,
+   "metric": "paint",
+   "value": 40.4,
+   "rank": 27,
+   "league": 46.4,
+   "z": 1.48
+  },
+  {
+   "team": "MIL",
+   "name": "Milwaukee",
+   "games": 21,
+   "metric": "opp_fta",
+   "value": 26.0,
+   "rank": 26,
+   "league": 23.3,
+   "z": 1.41
+  },
+  {
+   "team": "NYK",
+   "name": "New York",
+   "games": 20,
+   "metric": "paint",
+   "value": 40.7,
+   "rank": 26,
+   "league": 46.4,
+   "z": 1.4
+  },
+  {
+   "team": "LAL",
+   "name": "L.A. Lakers",
+   "games": 20,
+   "metric": "opp_second",
+   "value": 17.1,
+   "rank": 28,
+   "league": 15.3,
+   "z": 1.32
+  },
+  {
+   "team": "HOU",
+   "name": "Houston",
+   "games": 19,
+   "metric": "opp_rim_pct",
+   "value": 69.5,
+   "rank": 28,
+   "league": 65.6,
+   "z": 1.24
+  },
+  {
+   "team": "WAS",
+   "name": "Washington",
+   "games": 20,
+   "metric": "paint",
+   "value": 42.1,
+   "rank": 25,
+   "league": 46.4,
+   "z": 1.06
+  },
+  {
+   "team": "DAL",
+   "name": "Dallas",
+   "games": 18,
+   "metric": "opp_second",
+   "value": 16.7,
+   "rank": 26,
+   "league": 15.3,
+   "z": 1.03
+  },
+  {
+   "team": "ORL",
+   "name": "Orlando",
+   "games": 20,
+   "metric": "paint",
+   "value": 42.2,
+   "rank": 24,
+   "league": 46.4,
+   "z": 1.03
+  },
+  {
+   "team": "DET",
+   "name": "Detroit",
+   "games": 20,
+   "metric": "opp_second",
+   "value": 16.6,
+   "rank": 25,
+   "league": 15.3,
+   "z": 1.01
+  },
+  {
+   "team": "SAS",
+   "name": "San Antonio",
+   "games": 22,
+   "metric": "three_pct",
+   "value": 34.0,
+   "rank": 24,
+   "league": 35.9,
+   "z": 1.01
+  },
+  {
+   "team": "DEN",
+   "name": "Denver",
+   "games": 20,
+   "metric": "opp_fastbreak",
+   "value": 15.2,
+   "rank": 23,
+   "league": 13.4,
+   "z": 0.84
+  },
+  {
+   "team": "MEM",
+   "name": "Memphis",
+   "games": 23,
+   "metric": "turnovers",
+   "value": 15.7,
+   "rank": 23,
+   "league": 14.8,
+   "z": 0.7
+  },
+  {
+   "team": "CHI",
+   "name": "Chicago",
+   "games": 21,
+   "metric": "turnovers",
+   "value": 15.6,
+   "rank": 22,
+   "league": 14.8,
+   "z": 0.61
+  },
+  {
+   "team": "IND",
+   "name": "Indiana",
+   "games": 20,
+   "metric": "fastbreak",
+   "value": 12.7,
+   "rank": 18,
+   "league": 13.4,
+   "z": 0.31
+  }
+ ]
+}
