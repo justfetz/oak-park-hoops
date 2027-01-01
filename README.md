@@ -6,7 +6,7 @@ Source for oakparkhoops.com: NBA questions answered with data, and a free youth 
 
 - `site/` is the static site Netlify publishes. Plain HTML, CSS and JavaScript. There is no build step.
 - `site/data/` holds the data files the pages read. The pipeline writes them; do not edit them by hand.
-- `site/visuals/` holds standalone d3 pages (Twenty Rings, The Answer). Each keeps its own styles, data and credits.
+- `site/visuals/` holds the visual pages. The career pages (Range, Paint, Twenty Rings, The Answer) are standalone d3 pages that keep their own styles, data and credits. Resolutions uses the site's own styles.
 - `pipeline/` holds the scripts that pull games, build the local warehouse and publish `site/data/`.
 - `evals/` holds the golden questions and the script that scores a text-to-SQL system against them.
 - `docs/` will hold the metric definitions.
@@ -96,6 +96,19 @@ The first line pulls each season's shots with court coordinates into `data/raw/s
 .venv\Scripts\python pipeline\pull_shots.py 406 --first 1996 --last 2010
 .venv\Scripts\python pipeline\build_threes.py 406 --all-shots --var PAINT_DATA --out site\visuals\paint\data.js
 ```
+
+## The resolutions page
+
+`site/visuals/resolutions/` gives each team the one stat out of ten where it sits furthest on the wrong side of the league average. `pipeline/resolutions.py` picks them from the local warehouse. The result for the games of November 14 to December 29, 2026 is saved as `pipeline/snapshots/resolutions_2026-12-29.json`, and the site check compares every card on the page with that file.
+
+```
+.venv\Scripts\python pipeline\resolutions.py
+.venv\Scripts\python pipeline\resolutions.py --check pipeline\snapshots\resolutions_2026-12-29.json
+```
+
+The first line prints the resolutions for every game in the warehouse. The second computes the same window as the saved file and says whether the two agree.
+
+The saved file came from this query, run on January 1, 2027 against the 304 games in the store. The script as packaged here has been tested on invented games, but it has not yet been run against those 304 games. The second line above is that run.
 
 ## Golden evals
 

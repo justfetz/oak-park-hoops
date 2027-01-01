@@ -1,4 +1,4 @@
-"""Offline checks for load_games.py and ask.py. No network.
+"""Offline checks for load_games.py, ask.py, on_off.py and resolutions.py. No network.
 
     python pipeline/test_load_games.py
 
@@ -20,6 +20,7 @@ import duckdb
 import ask
 import load_games as lg
 import on_off
+import resolutions
 
 GAME_ID = "0022699001"
 
@@ -255,6 +256,47 @@ def test_on_off():
         assert player["on"]["opp_points_per48"] == 24.0, "the free throw after his substitution still counts against him"
         assert player["off"]["opp_rim_att"] == 0 and player["off"]["opp_rim_pct"] is None and player["off"]["opp_points_per48"] == 0.0
         assert on_off.compute(db, [(11, "AAA")], games=0)["players"][0]["team_games"] == 0
+
+
+def test_resolutions():
+    with tempfile.TemporaryDirectory() as folder:
+        db = Path(folder) / "w.duckdb"
+        lg.build(write_raw(Path(folder)), db)
+        result = resolutions.compute(db)
+        assert (result["from"], result["through"], result["games"]) == ("2026-12-29", "2026-12-29", 1)
+        assert result["teams"] == [
+            {"team": "AAA", "name": "AAA", "games": 1, "metric": "opp_second", "value": 2.0, "rank": 2, "league": 1.0, "z": 1.0},
+            {"team": "BBB", "name": "BBB", "games": 1, "metric": "opp_fastbreak", "value": 2.0, "rank": 2, "league": 1.5, "z": 1.0},
+        ], "AAA gave up the second-chance basket; BBB is behind in four stats by the same gap, and the first in the list wins"
+        assert result["skipped"] == ["opp_rim_pct", "opp_fta", "ft_pct", "paint", "assisted_pct"], \
+            "a stat is left out when a team has no number for it or both teams have the same one"
+        assert resolutions.differences(result, resolutions.compute(db)) == []
+        changed = copy.deepcopy(result)
+        changed["teams"][0]["value"] = 9.9
+        assert len(resolutions.differences(changed, result)) == 1 and resolutions.differences(changed, result)[0].startswith("AAA:")
+        assert resolutions.compute(db, first="2027-01-01")["teams"] == [], "no games in the window, no teams"
+        assert [resolutions.ordinal(n) for n in (1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30)] == \
+            ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "30th"]
+
+
+def test_resolutions_picks_the_biggest_gap():
+    names = {"A": "Alpha"}
+    teams = [
+        {"team": code, "games": 10, "opp_rim_pct": rim, "opp_fastbreak": 12.0, "opp_second": 14.0, "opp_fta": 22.0, "turnovers": turnovers,
+         "ft_pct": ft, "three_pct": 36.0, "fastbreak": 13.0, "paint": 46.0, "assisted_pct": 60.0}
+        for code, rim, turnovers, ft in (("A", 70.0, 14.0, 60.0), ("B", 64.0, 18.0, 78.0), ("C", 64.0, 14.0, 78.0), ("D", 66.0, 14.0, 80.0))
+    ]
+    picked, skipped = resolutions.pick(teams, names)
+    by_team = {row["team"]: row for row in picked}
+    assert by_team["A"]["metric"] == "ft_pct" and by_team["A"]["name"] == "Alpha", "a low free-throw percentage is the wrong side; A is further from the pack there than at the rim"
+    assert (by_team["A"]["value"], by_team["A"]["rank"], by_team["A"]["league"]) == (60.0, 4, 74.0)
+    assert (by_team["B"]["metric"], by_team["B"]["rank"]) == ("turnovers", 4), "a high turnover count is the wrong side"
+    assert (by_team["D"]["metric"], by_team["D"]["rank"]) == ("opp_rim_pct", 3), "two teams allow less at the rim and one allows more"
+    assert (by_team["C"]["metric"], by_team["C"]["rank"], by_team["C"]["z"]) == ("ft_pct", 2, -0.49), \
+        "C is on the good side of every average, so its resolution is only the stat where it is least ahead"
+    assert (by_team["B"]["z"], by_team["A"]["z"], by_team["D"]["z"]) == (1.73, 1.72, 0.0)
+    assert [row["team"] for row in picked] == ["B", "A", "D", "C"], "the biggest gap comes first"
+    assert skipped == ["opp_fastbreak", "opp_second", "opp_fta", "three_pct", "fastbreak", "paint", "assisted_pct"]
 
 
 def run_ask(*arguments: str) -> tuple[int, str]:

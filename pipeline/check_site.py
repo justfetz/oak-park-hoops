@@ -7,11 +7,13 @@ Run from the repository root:
 It fails if any of these is false:
 
 1. Every decimal number printed in a page's text exists in the snapshot,
-   is an average of the 30 team values, or exists in one of the on-floor and
-   off-floor result files (pipeline/snapshots/on_off_*.json).
+   is an average of the 30 team values, or exists in one of the saved result
+   files (pipeline/snapshots/on_off_*.json and resolutions_*.json).
 2. The rank claims finding No. 1 makes still hold in the snapshot.
 3. Nothing the redesign removed has come back.
 4. Every internal link and asset path points at a file that exists.
+5. Every card on the resolutions page says what the newest saved result says:
+   the team, its resolution, its number, its rank and the average.
 
 The answers on Ask the data are not read here. They come from site/data/,
 which the workflow regenerates and compares separately.
@@ -37,6 +39,9 @@ PER_GAME = (
     "opp_rim_attempts_per_game",
 )
 REMOVED = ("progress_report", "docs.google.com/forms")
+# The career pages carry their own data files, not the snapshot.
+CAREER_PAGES = ("visuals/range/", "visuals/paint/", "visuals/twenty-rings/", "visuals/the-answer/")
+SNAPSHOTS = ROOT / "pipeline" / "snapshots"
 
 
 def allowed_numbers(rows: list[dict]) -> set[str]:
@@ -64,9 +69,51 @@ def on_off_numbers() -> set[str]:
         elif isinstance(node, float):
             found.add(f"{node:.1f}")
 
-    for path in sorted((ROOT / "pipeline" / "snapshots").glob("on_off_*.json")):
+    for path in sorted(SNAPSHOTS.glob("on_off_*.json")):
         walk(json.loads(path.read_text(encoding="utf-8")))
     return found
+
+
+def resolution_numbers() -> set[str]:
+    """Each team's number and the average beside it, from the saved resolutions results."""
+    found: set[str] = set()
+    for path in sorted(SNAPSHOTS.glob("resolutions_*.json")):
+        for row in json.loads(path.read_text(encoding="utf-8"))["teams"]:
+            found.update((f"{row['value']:.1f}", f"{row['league']:.1f}"))
+    return found
+
+
+def resolution_problems() -> list[str]:
+    """Compare the cards on the resolutions page with the newest saved result."""
+    from resolutions import CARD_LINE, RESOLUTION, ordinal
+
+    page = SITE / "visuals" / "resolutions" / "index.html"
+    saved = sorted(SNAPSHOTS.glob("resolutions_*.json"))
+    if not page.exists():
+        return []
+    if not saved:
+        return ["visuals/resolutions/index.html: no saved result in pipeline/snapshots/resolutions_*.json"]
+    rows = json.loads(saved[-1].read_text(encoding="utf-8"))["teams"]
+    cards = re.findall(r'<li class="res-card[^>]*>(.*?)</li>', page.read_text(encoding="utf-8"), flags=re.S)
+    texts = [" ".join(html.unescape(re.sub(r"<[^>]+>", " ", card)).split()) for card in cards]
+    problems = []
+    if len(texts) != len(rows):
+        problems.append(f"visuals/resolutions/index.html: {len(texts)} cards, {len(rows)} teams in {saved[-1].name}")
+    for row in rows:
+        percent = "%" if row["metric"].endswith("_pct") else ""
+        want = [
+            row["name"],
+            RESOLUTION[row["metric"]],
+            CARD_LINE[row["metric"]].format(v=f"{row['value']:.1f}"),
+            f"{ordinal(row['rank'])} of {len(rows)}",
+            f"Average team: {row['league']:.1f}{percent}",
+        ]
+        mine = [text for text in texts if text.startswith(row["name"] + " ")]
+        if len(mine) != 1:
+            problems.append(f"visuals/resolutions/index.html: {len(mine)} cards for {row['name']}")
+        else:
+            problems.extend(f"visuals/resolutions/index.html: {row['name']}'s card does not say {piece!r}" for piece in want if piece not in mine[0])
+    return problems
 
 
 def rank(rows: list[dict], column: str, team: str, highest_first: bool) -> int:
@@ -96,7 +143,7 @@ def finding_1_claims(rows: list[dict]) -> dict[str, bool]:
 def main(snapshot_csv: str) -> int:
     with open(snapshot_csv, newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
-    ok_numbers = allowed_numbers(rows) | on_off_numbers()
+    ok_numbers = allowed_numbers(rows) | on_off_numbers() | resolution_numbers()
     problems: list[str] = []
     pages = sorted(SITE.rglob("*.html"))
 
@@ -105,8 +152,7 @@ def main(snapshot_csv: str) -> int:
         name = page.relative_to(SITE).as_posix()
 
         text = html.unescape(re.sub(r"<script.*?</script>|<[^>]+>", " ", source, flags=re.S))
-        # Pages under visuals/ carry their own career data, not the snapshot.
-        for match in ([] if name.startswith("visuals/") else re.finditer(r"(?<![\w.])(\d{1,3}\.\d)(?!\d)", text)):
+        for match in ([] if name.startswith(CAREER_PAGES) else re.finditer(r"(?<![\w.])(\d{1,3}\.\d)(?!\d)", text)):
             if match.group(1) not in ok_numbers:
                 near = text[max(0, match.start() - 40) : match.end() + 20].strip()
                 problems.append(f"{name}: {match.group(1)} is not in the snapshot (near: {near!r})")
@@ -127,6 +173,7 @@ def main(snapshot_csv: str) -> int:
             )
 
     problems.extend(f"finding No. 1: no longer true: {claim}" for claim, holds in finding_1_claims(rows).items() if not holds)
+    problems.extend(resolution_problems())
 
     for line in problems:
         print("FAIL", line)

@@ -266,3 +266,28 @@ blockquote.own-words { margin: 0; padding-left: 0.9rem; border-left: 3px solid v
   .db-row { grid-template-columns: 1fr; }
   .db-row.db-axis > span { display: none; }
 }
+
+/* Resolutions: one card per team. js/resolutions.js adds the order and filter buttons. */
+.res-tools { display: grid; gap: 0.6rem; }
+.res-tools[hidden] { display: none; }
+.res-label { font-weight: 600; font-size: 0.9rem; color: var(--ink-2); align-self: center; min-width: 3.1rem; }
+/* On a phone each row of buttons scrolls sideways, so the cards start higher on the page. */
+@media (max-width: 40rem) {
+  .res-tools .filters { flex-wrap: nowrap; overflow-x: auto; padding-block: 0.4rem; margin-block: -0.4rem; scrollbar-width: thin; }
+  .res-tools .filters > * { flex: none; }
+}
+.res-grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+@media (min-width: 40rem) { .res-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 60rem) { .res-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.res-card { background: var(--sheet); border: 1px solid var(--rule); padding: 0.75rem 0.85rem 0.8rem; display: grid; grid-template-rows: auto 1fr auto auto auto; gap: 0.1rem; min-width: 0; break-inside: avoid; }
+.res-card[hidden] { display: none; }
+.res-team { font-weight: 600; line-height: 1.25; }
+.res-title { font: 800 clamp(1.45rem, 4.6vw, 1.8rem)/1.02 var(--display); color: var(--oak); padding-block: 0.3rem 0.9rem; text-wrap: balance; }
+.res-stat { font-size: 0.95rem; line-height: 1.3; }
+.res-avg { font-size: 0.85rem; line-height: 1.3; color: var(--ink-2); }
+.res-rank { display: grid; gap: 0.3rem; font-size: 0.85rem; line-height: 1.3; color: var(--ink-2); margin-top: 0.55rem; }
+.res-rank.is-bottom { color: var(--flag); font-weight: 600; }
+/* Where the rank falls between 1st (left) and 30th (right). */
+.res-track { display: block; position: relative; height: 0.55rem; background: linear-gradient(var(--rule), var(--rule)) center / 100% 2px no-repeat; }
+.res-track::after { content: ""; position: absolute; top: 0; left: calc(var(--at) * (100% - 0.55rem)); width: 0.55rem; height: 0.55rem; background: var(--ink-2); }
+.res-rank.is-bottom .res-track::after { background: var(--flag); }
