@@ -40,6 +40,10 @@ jobs:
         run: python test_pull_shots.py
         working-directory: pipeline
 
+      - name: Season pull and whole-season results work offline
+        run: python test_pull_seasons.py
+        working-directory: pipeline
+
       - name: Warehouse loads and reconciles an invented game
         run: python test_load_games.py
         working-directory: pipeline

@@ -123,6 +123,17 @@ The first line prints the result for every game in the warehouse. The second com
 
 Second chances and fast-break chances are read from the play-by-play one event at a time; the rules are in the script's docstrings and worked by hand in `pipeline/test_load_games.py`. Last season's league figures on the page are quoted from Sports Illustrated and credited there.
 
+### Whole seasons
+
+The warehouse holds only the games the live play-by-play feed still serves. The NBA's game log has every team's box-score line for every game of a season, in one request per season:
+
+```
+.venv\Scripts\python pipeline\pull_seasons.py --first 2016
+.venv\Scripts\python pipeline\glass.py --seasons --save data\derived\glass_seasons.json
+```
+
+The first line saves one file per season under `data/raw/gamelog/regular/` (2016-17 to now; the current season is pulled again each run). The second prints, for each season, how often the team that was better at one thing won the game, and saves the full result. Game logs have box scores only: no fast-break or second-chance points and no play-by-play. So whole seasons answer who wins, and the warehouse answers what a board is worth and what crashing costs.
+
 ## Golden evals
 
 `evals/golden_questions.json` holds ten questions that each have one right answer in the snapshot, with the hand-written SQL that computes it. `evals/run_golden.py` scores any text-to-SQL system against them: save the SQL the system wrote for each question under `evals/generated/`, run the script, and it writes pass or fail per question to `evals/results/`.

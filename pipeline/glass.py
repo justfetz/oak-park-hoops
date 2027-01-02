@@ -5,6 +5,11 @@ These are the numbers behind finding No. 4.
     python pipeline/glass.py
     python pipeline/glass.py --json
     python pipeline/glass.py --check pipeline/snapshots/glass_2026-12-29.json
+    python pipeline/glass.py --seasons --save data/derived/glass_seasons.json
+
+--seasons reads the game logs saved by pull_seasons.py instead of the warehouse.
+Those cover whole seasons but hold box scores only, so that mode answers who
+wins and leaves out what a board is worth and what crashing costs.
 
 How each number is made:
 
@@ -382,6 +387,102 @@ def compute(db: Path, first: str | None = None, last: str | None = None) -> dict
     return result
 
 
+def season_games(payload: dict) -> dict[str, list[dict]]:
+    """One season's game log as two rows per finished game, in the shape measures() reads."""
+    rows: list[dict] = []
+    for result in payload.get("resultSets", []):
+        if result.get("name") == "LeagueGameLog":
+            rows = [dict(zip(result["headers"], row)) for row in result["rowSet"]]
+    by_game: dict[str, list[dict]] = defaultdict(list)
+    for row in rows:
+        by_game[row["GAME_ID"]].append(row)
+
+    def side(game_id: str, me: dict, them: dict) -> dict:
+        row = {
+            "game_id": game_id, "team": me["TEAM_ABBREVIATION"], "date": str(me["GAME_DATE"])[:10], "is_home": " vs. " in (me.get("MATCHUP") or ""),
+            "won": me["WL"] == "W", "margin": me["PTS"] - them["PTS"], "fgm": me["FGM"], "fga": me["FGA"], "threes": me["FG3M"], "three_attempts": me["FG3A"],
+            "ftm": me["FTM"], "fta": me["FTA"], "orb": me["OREB"], "tov": me["TOV"], "fouls": me["PF"], "points": me["PTS"],
+            "opp_drb": them["DREB"], "opp_tov": them["TOV"],
+        }
+        return row | {"m": measures(row)}
+
+    games = {}
+    for game_id, pair in by_game.items():
+        if len(pair) == 2 and all(p.get("WL") in ("W", "L") for p in pair):       # both teams' rows, and the game is final
+            games[game_id] = [side(game_id, pair[0], pair[1]), side(game_id, pair[1], pair[0])]
+    return games
+
+
+def season_result(games: dict[str, list[dict]], with_teams: bool = False) -> dict:
+    """Who wins, from one season's box scores."""
+    rows = [r for pair in games.values() for r in pair if r["m"]]
+    if not rows:
+        return {"games": 0}
+    total = lambda key, subset=None: sum(r[key] for r in (rows if subset is None else subset))
+    possessions = total("fga") - total("orb") + total("tov") + 0.44 * total("fta")
+
+    both, split = {"won": 0, "of": 0}, {"glass_won": 0, "of": 0}
+    for pair in games.values():
+        if any(k not in p["m"] for p in pair for k in ("shooting", "glass")):
+            continue
+        if pair[0]["m"]["shooting"] == pair[1]["m"]["shooting"] or pair[0]["m"]["glass"] == pair[1]["m"]["glass"]:
+            continue
+        shooter = max(pair, key=lambda p: p["m"]["shooting"])
+        boarder = max(pair, key=lambda p: p["m"]["glass"])
+        if shooter is boarder:
+            both["of"] += 1
+            both["won"] += bool(shooter["won"])
+        else:
+            split["of"] += 1
+            split["glass_won"] += bool(boarder["won"])
+    split["shooting_won"] = split["of"] - split["glass_won"]
+
+    def side(won: bool) -> dict:
+        mine = [r for r in rows if bool(r["won"]) == won]
+        return {"missed_shots_per_game": round((total("fga", mine) - total("fgm", mine)) / len(mine), 1),
+                "offensive_rebounds_per_game": round(total("orb", mine) / len(mine), 1)} if mine else {}
+
+    result = {
+        "games": len(games), "from": min(r["date"] for r in rows), "through": max(r["date"] for r in rows),
+        "league": {
+            "team_games": len(rows),
+            "offensive_rebounds_per_game": round(total("orb") / len(rows), 1),
+            "share_pct": round(100 * total("orb") / (total("orb") + total("opp_drb")), 1),
+            "points_per_possession": round(total("points") / possessions, 2),
+            "three_attempts_per_game": round(total("three_attempts") / len(rows), 1),
+            "fouls_per_game": round(total("fouls") / len(rows), 1),
+        },
+        "decides": {"factors": who_won(games), "same_team_won_both": both, "split": split, "winners": side(True), "losers": side(False), "weights": weights(games)},
+    }
+    if with_teams:
+        from on_off import TEAM_NAMES
+
+        by_team: dict[str, list[dict]] = defaultdict(list)
+        for r in rows:
+            by_team[r["team"]].append(r)
+        exact = {t: total("orb", v) / (total("orb", v) + total("opp_drb", v)) for t, v in by_team.items()}
+        result["teams"] = []
+        for rank, t in enumerate(sorted(by_team, key=lambda t: (-exact[t], t)), 1):
+            mine = by_team[t]
+            wins = sum(bool(r["won"]) for r in mine)
+            result["teams"].append({
+                "team": t, "name": TEAM_NAMES.get(t, t), "rank": rank, "share_pct": round(100 * exact[t], 1),
+                "offensive_rebounds_per_game": round(total("orb", mine) / len(mine), 1),
+                "wins": wins, "losses": len(mine) - wins, "margin": round(total("margin", mine) / len(mine), 1),
+            })
+    return result
+
+
+def seasons(raw_dir: Path) -> dict:
+    """Every season saved by pull_seasons.py, oldest first. The newest one also lists its teams."""
+    files = sorted((raw_dir / "gamelog" / "regular").glob("*.json"))
+    found = []
+    for path in files:
+        games = season_games(json.loads(path.read_text(encoding="utf-8")))
+        found.append({"season": path.stem} | season_result(games, with_teams=path is files[-1]))
+    return {"seasons": found}
+
+
 def differences(saved, fresh, where: str = "") -> list[str]:
     """Every place a fresh run differs from a saved result. Empty when they agree."""
     if isinstance(saved, dict) and isinstance(fresh, dict):
@@ -398,7 +499,36 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true", help="print the result as JSON")
     parser.add_argument("--check", metavar="FILE", help="compute the same window as this saved result and report any difference")
     parser.add_argument("--db", default=str(ROOT / "data" / "warehouse.duckdb"), help="database file (default data/warehouse.duckdb)")
+    parser.add_argument("--seasons", action="store_true", help="read the game logs saved by pull_seasons.py instead of the warehouse: whole seasons, box scores only")
+    parser.add_argument("--raw", default=str(ROOT / "data" / "raw"), help="folder the game logs are under (default data/raw)")
+    parser.add_argument("--save", metavar="FILE", help="with --seasons, also write the result to this file as JSON")
     args = parser.parse_args(argv)
+
+    if args.seasons:
+        result = seasons(Path(args.raw))
+        if not result["seasons"]:
+            print(f"No game logs under {Path(args.raw) / 'gamelog' / 'regular'}. Pull them with: python pipeline/pull_seasons.py --first 2016")
+            return 1
+        if args.save:
+            Path(args.save).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.save).write_text(json.dumps(result, indent=1), encoding="utf-8")
+        if args.json:
+            print(json.dumps(result, indent=1))
+            return 0
+        print("Whole regular seasons, from the box scores. 'Won' is how often the team that was better at one thing won the game.")
+        print(f"{'season':8} {'games':>5} {'through':10} {'off reb':>7} {'share':>6}  {'more boards':>12}  {'glass won':>9}  {'shooting won':>12}  {'glass weight':>12}")
+        for s in result["seasons"]:
+            if not s["games"]:
+                print(f"{s['season']:8} {0:>5}")
+                continue
+            f = {row["key"]: row for row in s["decides"]["factors"]}
+            weight = s["decides"]["weights"]
+            print(f"{s['season']:8} {s['games']:>5} {s['through']:10} {s['league']['offensive_rebounds_per_game']:>7} {s['league']['share_pct']:>5}%  "
+                  f"{str(f['count']['won']) + '-' + str(f['count']['of'] - f['count']['won']):>12}  {f['glass']['pct']:>8}%  {f['shooting']['pct']:>11}%  "
+                  f"{(str(weight['share_pct']['glass']) + '%') if weight else '':>12}")
+        if args.save:
+            print(f"Saved to {args.save}.")
+        return 0
 
     db = Path(args.db)
     if not db.exists():
