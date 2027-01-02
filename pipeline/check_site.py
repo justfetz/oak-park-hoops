@@ -8,12 +8,14 @@ It fails if any of these is false:
 
 1. Every decimal number printed in a page's text exists in the snapshot,
    is an average of the 30 team values, or exists in one of the saved result
-   files (pipeline/snapshots/on_off_*.json and resolutions_*.json).
+   files (pipeline/snapshots/on_off_*.json, resolutions_*.json and glass_*.json).
 2. The rank claims finding No. 1 makes still hold in the snapshot.
 3. Nothing the redesign removed has come back.
 4. Every internal link and asset path points at a file that exists.
 5. Every card on the resolutions page says what the newest saved result says:
    the team, its resolution, its number, its rank and the average.
+6. On the offensive-rebounding finding, every two-decimal number and every
+   "N of M" count exists in the saved result.
 
 The answers on Ask the data are not read here. They come from site/data/,
 which the workflow regenerates and compares separately.
@@ -42,6 +44,9 @@ REMOVED = ("progress_report", "docs.google.com/forms")
 # The career pages carry their own data files, not the snapshot.
 CAREER_PAGES = ("visuals/range/", "visuals/paint/", "visuals/twenty-rings/", "visuals/the-answer/")
 SNAPSHOTS = ROOT / "pipeline" / "snapshots"
+GLASS_PAGE = "findings/offensive-rebounds.html"
+# Sports Illustrated's figures for last season. The page quotes and credits them; they are not ours to check.
+QUOTED = {GLASS_PAGE: {"11.4", "37.0", "19.9"}}
 
 
 def allowed_numbers(rows: list[dict]) -> set[str]:
@@ -72,6 +77,28 @@ def on_off_numbers() -> set[str]:
     for path in sorted(SNAPSHOTS.glob("on_off_*.json")):
         walk(json.loads(path.read_text(encoding="utf-8")))
     return found
+
+
+def glass_result() -> tuple[set[str], set[tuple[int, int]]]:
+    """Every decimal in the saved offensive-rebounding results, and every (won, of) pair of games."""
+    numbers: set[str] = set()
+    pairs: set[tuple[int, int]] = set()
+
+    def walk(node) -> None:
+        if isinstance(node, dict):
+            if isinstance(node.get("of"), int):
+                pairs.update((node[key], node["of"]) for key in ("won", "glass_won", "shooting_won") if key in node)
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+        elif isinstance(node, float):
+            numbers.update((f"{abs(node):.1f}", f"{abs(node):.2f}"))      # the page's text is read without its minus signs
+
+    for path in sorted(SNAPSHOTS.glob("glass_*.json")):
+        walk(json.loads(path.read_text(encoding="utf-8")))
+    return numbers, pairs
 
 
 def resolution_numbers() -> set[str]:
@@ -143,7 +170,8 @@ def finding_1_claims(rows: list[dict]) -> dict[str, bool]:
 def main(snapshot_csv: str) -> int:
     with open(snapshot_csv, newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
-    ok_numbers = allowed_numbers(rows) | on_off_numbers() | resolution_numbers()
+    glass_numbers, glass_pairs = glass_result()
+    ok_numbers = allowed_numbers(rows) | on_off_numbers() | resolution_numbers() | glass_numbers
     problems: list[str] = []
     pages = sorted(SITE.rglob("*.html"))
 
@@ -153,9 +181,16 @@ def main(snapshot_csv: str) -> int:
 
         text = html.unescape(re.sub(r"<script.*?</script>|<[^>]+>", " ", source, flags=re.S))
         for match in ([] if name.startswith(CAREER_PAGES) else re.finditer(r"(?<![\w.])(\d{1,3}\.\d)(?!\d)", text)):
-            if match.group(1) not in ok_numbers:
+            if match.group(1) not in ok_numbers | QUOTED.get(name, set()):
                 near = text[max(0, match.start() - 40) : match.end() + 20].strip()
                 problems.append(f"{name}: {match.group(1)} is not in the snapshot (near: {near!r})")
+        if name == GLASS_PAGE:
+            for number in re.findall(r"(?<![\w.])(\d{1,3}\.\d\d)(?!\d)", text):
+                if number not in glass_numbers:
+                    problems.append(f"{name}: {number} is not in the saved offensive-rebounding result")
+            for won, of in re.findall(r"(?<![\w.,])(\d[\d,]*) of (\d[\d,]*)(?![\w.,]\d)", text):
+                if (int(won.replace(",", "")), int(of.replace(",", ""))) not in glass_pairs:
+                    problems.append(f"{name}: '{won} of {of}' is not in the saved offensive-rebounding result")
 
         for target in re.findall(r'(?:href|src)="([^"#]+)(?:#[^"]*)?"', source):
             if target.startswith(("http://", "https://", "//", "data:", "mailto:")):

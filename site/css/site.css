@@ -267,6 +267,31 @@ blockquote.own-words { margin: 0; padding-left: 0.9rem; border-left: 3px solid v
   .db-row.db-axis > span { display: none; }
 }
 
+/* Won-the-stat chart: each bar runs from the coin-flip line to the share of games won. With is-zero, bars run from zero. */
+.flip { display: grid; gap: 0.5rem; }
+.flip-row, .flip-even { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); column-gap: 1rem; align-items: center; }
+.flip-name { line-height: 1.25; }
+.flip-name span { display: block; color: var(--ink-2); font-size: 0.85rem; }
+.flip-track { position: relative; height: 2.1rem; }
+.flip-track::before { content: ""; position: absolute; left: var(--even); top: -0.25rem; bottom: -0.25rem; border-left: 1.5px dashed var(--ink-2); }
+.flip.is-zero .flip-track::before { display: none; }
+.flip-bar { position: absolute; top: 0.4rem; bottom: 0.4rem; left: var(--from); width: var(--len); background: var(--oak); }
+.flip-val { position: absolute; top: 50%; transform: translateY(-50%); left: calc(var(--from) + var(--len) + 0.5rem); white-space: nowrap; font-size: 0.9rem; color: var(--ink-2); }
+.flip-val b { color: var(--ink); font-size: 1.05rem; margin-right: 0.35rem; }
+.flip-row.is-under .flip-bar { background: var(--flag); }
+.flip-row.is-under .flip-val { left: calc(var(--even) + 0.5rem); }
+.flip-even span { grid-column: 2; padding-left: calc(var(--even) + 0.4rem); font-size: 0.8rem; color: var(--ink-2); }
+/* On a phone the numbers sit on their own line above the bar, so a long bar cannot push them off the page. */
+@media (max-width: 36rem) {
+  .flip { gap: 0.8rem; }
+  .flip-row, .flip-even { grid-template-columns: minmax(0, 1fr); row-gap: 0.1rem; }
+  .flip-even span { grid-column: 1; }
+  .flip-track { height: 3rem; }
+  .flip-track::before { top: 1.55rem; bottom: 0; }
+  .flip-bar { top: 1.75rem; bottom: 0.2rem; }
+  .flip-val, .flip-row.is-under .flip-val { position: static; transform: none; display: block; line-height: 1.5rem; }
+}
+
 /* Resolutions: one card per team. js/resolutions.js adds the order and filter buttons. */
 .res-tools { display: grid; gap: 0.6rem; }
 .res-tools[hidden] { display: none; }

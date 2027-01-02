@@ -108,7 +108,31 @@ The first line pulls each season's shots with court coordinates into `data/raw/s
 
 The first line prints the resolutions for every game in the warehouse. The second computes the same window as the saved file and says whether the two agree.
 
-The saved file came from this query, run on January 1, 2027 against the 304 games in the store. The script as packaged here has been tested on invented games, but it has not yet been run against those 304 games. The second line above is that run.
+The saved file came from this query, run on January 1, 2027 against the 304 games in the store. On January 2 the script as packaged here was run against the same games with `--check`, and it matches.
+
+## The offensive-rebounding finding
+
+`site/findings/offensive-rebounds.html` is finding No. 4: what an offensive rebound is worth, what crashing the glass costs in transition, and whether winning the glass decides games. `pipeline/glass.py` makes its numbers from the local warehouse. The result for the games of November 14 to December 29, 2026 is saved as `pipeline/snapshots/glass_2026-12-29.json`, and the site check compares the page's numbers and its "N of M" counts with that file.
+
+```
+.venv\Scripts\python pipeline\glass.py
+.venv\Scripts\python pipeline\glass.py --check pipeline\snapshots\glass_2026-12-29.json
+```
+
+The first line prints the result for every game in the warehouse. The second computes the same window as the saved file and says whether the two agree. The saved file was made by this script on January 2, 2027.
+
+Second chances and fast-break chances are read from the play-by-play one event at a time; the rules are in the script's docstrings and worked by hand in `pipeline/test_load_games.py`. Last season's league figures on the page are quoted from Sports Illustrated and credited there.
+
+### Whole seasons
+
+The warehouse holds only the games the live play-by-play feed still serves. The NBA's game log has every team's box-score line for every game of a season, in one request per season:
+
+```
+.venv\Scripts\python pipeline\pull_seasons.py --first 2016
+.venv\Scripts\python pipeline\glass.py --seasons --save data\derived\glass_seasons.json
+```
+
+The first line saves one file per season under `data/raw/gamelog/regular/` (2016-17 to now; the current season is pulled again each run). The second prints, for each season, how often the team that was better at one thing won the game, and saves the full result. Game logs have box scores only: no fast-break or second-chance points and no play-by-play. So whole seasons answer who wins, and the warehouse answers what a board is worth and what crashing costs.
 
 ## Golden evals
 

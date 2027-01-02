@@ -1,0 +1,575 @@
+{
+ "from": "2026-11-14",
+ "through": "2026-12-29",
+ "games": 304,
+ "league": {
+  "team_games": 608,
+  "offensive_rebounds_per_game": 11.8,
+  "share_pct": 27.4,
+  "points_per_possession": 1.12,
+  "second_chance_points_per_game": 15.3,
+  "fastbreak_points_per_game": 13.4,
+  "three_attempts_per_game": 37.3,
+  "fouls_per_game": 20.7
+ },
+ "worth": {
+  "possessions": 6247,
+  "rebounds": 7183,
+  "points": 8069,
+  "points_per_rebound": 1.12,
+  "points_per_possession": 1.29,
+  "shots": {
+   "other": {
+    "shots": 45625,
+    "made_pct": 45.8,
+    "points_per_shot": 1.07,
+    "rim_share_pct": 25.3,
+    "rim_made_pct": 66.5,
+    "three_share_pct": 44.2,
+    "three_made_pct": 35.9
+   },
+   "second_chance": {
+    "shots": 7238,
+    "made_pct": 48.7,
+    "points_per_shot": 1.1,
+    "rim_share_pct": 44.4,
+    "rim_made_pct": 61.5,
+    "three_share_pct": 34.6,
+    "three_made_pct": 35.5
+   }
+  }
+ },
+ "teams": [
+  {
+   "team": "CHA",
+   "name": "Charlotte",
+   "rank": 1,
+   "share_pct": 32.0,
+   "offensive_rebounds_per_game": 13.2,
+   "wins": 10,
+   "losses": 10,
+   "margin": 2.6,
+   "opp_fastbreak_per_game": 11.9,
+   "chance_pct": 19.9,
+   "points_per_100": 25.1
+  },
+  {
+   "team": "DAL",
+   "name": "Dallas",
+   "rank": 2,
+   "share_pct": 31.7,
+   "offensive_rebounds_per_game": 12.6,
+   "wins": 13,
+   "losses": 5,
+   "margin": 5.2,
+   "opp_fastbreak_per_game": 12.0,
+   "chance_pct": 20.6,
+   "points_per_100": 26.5
+  },
+  {
+   "team": "HOU",
+   "name": "Houston",
+   "rank": 3,
+   "share_pct": 31.4,
+   "offensive_rebounds_per_game": 12.7,
+   "wins": 12,
+   "losses": 7,
+   "margin": 6.7,
+   "opp_fastbreak_per_game": 15.6,
+   "chance_pct": 26.4,
+   "points_per_100": 33.6
+  },
+  {
+   "team": "GSW",
+   "name": "Golden State",
+   "rank": 4,
+   "share_pct": 30.9,
+   "offensive_rebounds_per_game": 13.6,
+   "wins": 8,
+   "losses": 12,
+   "margin": -4.0,
+   "opp_fastbreak_per_game": 16.6,
+   "chance_pct": 19.9,
+   "points_per_100": 30.1
+  },
+  {
+   "team": "BOS",
+   "name": "Boston",
+   "rank": 5,
+   "share_pct": 30.8,
+   "offensive_rebounds_per_game": 13.4,
+   "wins": 14,
+   "losses": 6,
+   "margin": 9.9,
+   "opp_fastbreak_per_game": 12.8,
+   "chance_pct": 22.1,
+   "points_per_100": 24.9
+  },
+  {
+   "team": "POR",
+   "name": "Portland",
+   "rank": 6,
+   "share_pct": 30.6,
+   "offensive_rebounds_per_game": 14.2,
+   "wins": 9,
+   "losses": 12,
+   "margin": -1.0,
+   "opp_fastbreak_per_game": 12.3,
+   "chance_pct": 16.1,
+   "points_per_100": 19.5
+  },
+  {
+   "team": "MEM",
+   "name": "Memphis",
+   "rank": 7,
+   "share_pct": 30.5,
+   "offensive_rebounds_per_game": 12.5,
+   "wins": 14,
+   "losses": 9,
+   "margin": 4.8,
+   "opp_fastbreak_per_game": 10.6,
+   "chance_pct": 13.7,
+   "points_per_100": 16.0
+  },
+  {
+   "team": "ORL",
+   "name": "Orlando",
+   "rank": 8,
+   "share_pct": 30.1,
+   "offensive_rebounds_per_game": 12.7,
+   "wins": 12,
+   "losses": 8,
+   "margin": 3.5,
+   "opp_fastbreak_per_game": 12.5,
+   "chance_pct": 18.2,
+   "points_per_100": 17.5
+  },
+  {
+   "team": "LAL",
+   "name": "L.A. Lakers",
+   "rank": 9,
+   "share_pct": 29.4,
+   "offensive_rebounds_per_game": 12.6,
+   "wins": 14,
+   "losses": 6,
+   "margin": 2.4,
+   "opp_fastbreak_per_game": 13.9,
+   "chance_pct": 18.2,
+   "points_per_100": 24.5
+  },
+  {
+   "team": "BKN",
+   "name": "Brooklyn",
+   "rank": 10,
+   "share_pct": 29.2,
+   "offensive_rebounds_per_game": 12.1,
+   "wins": 9,
+   "losses": 13,
+   "margin": -4.3,
+   "opp_fastbreak_per_game": 15.5,
+   "chance_pct": 23.7,
+   "points_per_100": 30.4
+  },
+  {
+   "team": "TOR",
+   "name": "Toronto",
+   "rank": 11,
+   "share_pct": 29.0,
+   "offensive_rebounds_per_game": 12.9,
+   "wins": 8,
+   "losses": 12,
+   "margin": -2.4,
+   "opp_fastbreak_per_game": 11.6,
+   "chance_pct": 16.1,
+   "points_per_100": 19.6
+  },
+  {
+   "team": "PHX",
+   "name": "Phoenix",
+   "rank": 12,
+   "share_pct": 28.9,
+   "offensive_rebounds_per_game": 12.0,
+   "wins": 11,
+   "losses": 10,
+   "margin": -0.2,
+   "opp_fastbreak_per_game": 12.0,
+   "chance_pct": 21.2,
+   "points_per_100": 26.5
+  },
+  {
+   "team": "ATL",
+   "name": "Atlanta",
+   "rank": 13,
+   "share_pct": 28.5,
+   "offensive_rebounds_per_game": 12.8,
+   "wins": 12,
+   "losses": 7,
+   "margin": 1.3,
+   "opp_fastbreak_per_game": 10.7,
+   "chance_pct": 16.8,
+   "points_per_100": 18.6
+  },
+  {
+   "team": "MIN",
+   "name": "Minnesota",
+   "rank": 14,
+   "share_pct": 28.4,
+   "offensive_rebounds_per_game": 12.2,
+   "wins": 13,
+   "losses": 9,
+   "margin": 2.9,
+   "opp_fastbreak_per_game": 13.7,
+   "chance_pct": 21.0,
+   "points_per_100": 24.6
+  },
+  {
+   "team": "SAC",
+   "name": "Sacramento",
+   "rank": 15,
+   "share_pct": 27.8,
+   "offensive_rebounds_per_game": 12.6,
+   "wins": 3,
+   "losses": 16,
+   "margin": -12.7,
+   "opp_fastbreak_per_game": 13.5,
+   "chance_pct": 21.8,
+   "points_per_100": 22.8
+  },
+  {
+   "team": "OKC",
+   "name": "Oklahoma City",
+   "rank": 16,
+   "share_pct": 27.7,
+   "offensive_rebounds_per_game": 12.0,
+   "wins": 11,
+   "losses": 9,
+   "margin": 3.0,
+   "opp_fastbreak_per_game": 12.2,
+   "chance_pct": 20.0,
+   "points_per_100": 24.3
+  },
+  {
+   "team": "NOP",
+   "name": "New Orleans",
+   "rank": 17,
+   "share_pct": 27.6,
+   "offensive_rebounds_per_game": 13.1,
+   "wins": 4,
+   "losses": 16,
+   "margin": -4.5,
+   "opp_fastbreak_per_game": 17.7,
+   "chance_pct": 26.1,
+   "points_per_100": 33.4
+  },
+  {
+   "team": "CHI",
+   "name": "Chicago",
+   "rank": 18,
+   "share_pct": 26.7,
+   "offensive_rebounds_per_game": 11.1,
+   "wins": 11,
+   "losses": 10,
+   "margin": 2.2,
+   "opp_fastbreak_per_game": 14.5,
+   "chance_pct": 21.4,
+   "points_per_100": 26.2
+  },
+  {
+   "team": "CLE",
+   "name": "Cleveland",
+   "rank": 19,
+   "share_pct": 26.6,
+   "offensive_rebounds_per_game": 11.3,
+   "wins": 8,
+   "losses": 11,
+   "margin": -3.4,
+   "opp_fastbreak_per_game": 13.4,
+   "chance_pct": 21.7,
+   "points_per_100": 24.9
+  },
+  {
+   "team": "MIL",
+   "name": "Milwaukee",
+   "rank": 20,
+   "share_pct": 26.4,
+   "offensive_rebounds_per_game": 11.9,
+   "wins": 4,
+   "losses": 17,
+   "margin": -9.1,
+   "opp_fastbreak_per_game": 16.3,
+   "chance_pct": 22.1,
+   "points_per_100": 27.4
+  },
+  {
+   "team": "SAS",
+   "name": "San Antonio",
+   "rank": 21,
+   "share_pct": 26.3,
+   "offensive_rebounds_per_game": 11.5,
+   "wins": 18,
+   "losses": 4,
+   "margin": 9.2,
+   "opp_fastbreak_per_game": 12.4,
+   "chance_pct": 18.8,
+   "points_per_100": 21.3
+  },
+  {
+   "team": "MIA",
+   "name": "Miami",
+   "rank": 22,
+   "share_pct": 25.8,
+   "offensive_rebounds_per_game": 11.2,
+   "wins": 13,
+   "losses": 7,
+   "margin": -0.1,
+   "opp_fastbreak_per_game": 11.6,
+   "chance_pct": 18.9,
+   "points_per_100": 22.9
+  },
+  {
+   "team": "IND",
+   "name": "Indiana",
+   "rank": 23,
+   "share_pct": 25.1,
+   "offensive_rebounds_per_game": 10.8,
+   "wins": 10,
+   "losses": 10,
+   "margin": 2.1,
+   "opp_fastbreak_per_game": 10.8,
+   "chance_pct": 17.6,
+   "points_per_100": 19.4
+  },
+  {
+   "team": "UTA",
+   "name": "Utah",
+   "rank": 24,
+   "share_pct": 24.6,
+   "offensive_rebounds_per_game": 10.1,
+   "wins": 8,
+   "losses": 12,
+   "margin": -1.9,
+   "opp_fastbreak_per_game": 19.0,
+   "chance_pct": 25.4,
+   "points_per_100": 33.0
+  },
+  {
+   "team": "DET",
+   "name": "Detroit",
+   "rank": 25,
+   "share_pct": 23.8,
+   "offensive_rebounds_per_game": 10.3,
+   "wins": 11,
+   "losses": 9,
+   "margin": 1.9,
+   "opp_fastbreak_per_game": 11.7,
+   "chance_pct": 17.0,
+   "points_per_100": 20.0
+  },
+  {
+   "team": "NYK",
+   "name": "New York",
+   "rank": 26,
+   "share_pct": 23.5,
+   "offensive_rebounds_per_game": 10.1,
+   "wins": 10,
+   "losses": 10,
+   "margin": -0.4,
+   "opp_fastbreak_per_game": 11.8,
+   "chance_pct": 16.9,
+   "points_per_100": 24.0
+  },
+  {
+   "team": "LAC",
+   "name": "L.A. Clippers",
+   "rank": 27,
+   "share_pct": 23.1,
+   "offensive_rebounds_per_game": 10.4,
+   "wins": 3,
+   "losses": 18,
+   "margin": -8.8,
+   "opp_fastbreak_per_game": 15.4,
+   "chance_pct": 21.5,
+   "points_per_100": 27.0
+  },
+  {
+   "team": "DEN",
+   "name": "Denver",
+   "rank": 28,
+   "share_pct": 23.0,
+   "offensive_rebounds_per_game": 9.7,
+   "wins": 11,
+   "losses": 9,
+   "margin": 1.7,
+   "opp_fastbreak_per_game": 15.2,
+   "chance_pct": 20.3,
+   "points_per_100": 27.8
+  },
+  {
+   "team": "WAS",
+   "name": "Washington",
+   "rank": 29,
+   "share_pct": 22.4,
+   "offensive_rebounds_per_game": 9.7,
+   "wins": 8,
+   "losses": 12,
+   "margin": -6.2,
+   "opp_fastbreak_per_game": 11.4,
+   "chance_pct": 17.0,
+   "points_per_100": 18.8
+  },
+  {
+   "team": "PHI",
+   "name": "Philadelphia",
+   "rank": 30,
+   "share_pct": 21.7,
+   "offensive_rebounds_per_game": 9.3,
+   "wins": 12,
+   "losses": 8,
+   "margin": -0.9,
+   "opp_fastbreak_per_game": 13.8,
+   "chance_pct": 20.4,
+   "points_per_100": 27.9
+  }
+ ],
+ "cost": {
+  "defensive_rebounds": 19017,
+  "chances": 3801,
+  "points": 4671,
+  "chance_pct": 20.0,
+  "points_per_100": 24.6,
+  "fastbreak_points": 8158,
+  "fastbreak_points_in_box_scores": 8158,
+  "after_rebound_pct": 57.3,
+  "after_turnover_pct": 40.3,
+  "thirds": [
+   {
+    "group": "top",
+    "teams": 10,
+    "share_pct": 30.6,
+    "offensive_rebounds_per_game": 13.0,
+    "wins": 115,
+    "losses": 88,
+    "margin": 2.5,
+    "opp_fastbreak_per_game": 13.4,
+    "chance_pct": 19.7,
+    "points_per_100": 24.6
+   },
+   {
+    "group": "middle",
+    "teams": 10,
+    "share_pct": 27.8,
+    "offensive_rebounds_per_game": 12.2,
+    "wins": 85,
+    "losses": 117,
+    "margin": -2.2,
+    "opp_fastbreak_per_game": 13.6,
+    "chance_pct": 20.9,
+    "points_per_100": 24.9
+   },
+   {
+    "group": "bottom",
+    "teams": 10,
+    "share_pct": 23.9,
+    "offensive_rebounds_per_game": 10.3,
+    "wins": 104,
+    "losses": 99,
+    "margin": -0.3,
+    "opp_fastbreak_per_game": 13.3,
+    "chance_pct": 19.4,
+    "points_per_100": 24.2
+   }
+  ],
+  "across_teams": {
+   "share_and_points_per_100": 0.0,
+   "share_and_opp_fastbreak_per_game": -0.09
+  },
+  "within_teams": {
+   "team_games": 608,
+   "share_and_points_per_100": 0.06
+  }
+ },
+ "decides": {
+  "factors": [
+   {
+    "key": "shooting",
+    "label": "Shooting (effective field-goal percentage)",
+    "won": 253,
+    "of": 304,
+    "pct": 83.2
+   },
+   {
+    "key": "free_throws",
+    "label": "Free-throw rate",
+    "won": 172,
+    "of": 304,
+    "pct": 56.6
+   },
+   {
+    "key": "turnovers",
+    "label": "Turnover rate",
+    "won": 169,
+    "of": 304,
+    "pct": 55.6
+   },
+   {
+    "key": "glass",
+    "label": "Share of own misses rebounded",
+    "won": 168,
+    "of": 304,
+    "pct": 55.3
+   },
+   {
+    "key": "extra",
+    "label": "Extra possessions (offensive rebounds + forced turnovers - own turnovers)",
+    "won": 164,
+    "of": 301,
+    "pct": 54.5
+   },
+   {
+    "key": "count",
+    "label": "Offensive rebounds, raw count",
+    "won": 139,
+    "of": 291,
+    "pct": 47.8
+   }
+  ],
+  "same_team_won_both": {
+   "won": 129,
+   "of": 141
+  },
+  "split": {
+   "glass_won": 39,
+   "of": 163,
+   "shooting_won": 124
+  },
+  "winners": {
+   "missed_shots_per_game": 44.5,
+   "offensive_rebounds_per_game": 11.7
+  },
+  "losers": {
+   "missed_shots_per_game": 49.1,
+   "offensive_rebounds_per_game": 11.9
+  },
+  "weights": {
+   "games": 304,
+   "points_per_edge": {
+    "shooting": 13.4,
+    "turnovers": 6.3,
+    "glass": 5.1,
+    "free_throws": 2.4
+   },
+   "share_pct": {
+    "shooting": 49.5,
+    "turnovers": 23.0,
+    "glass": 18.7,
+    "free_throws": 8.8
+   },
+   "glass_edge_in_share_points": 10.6,
+   "r2": 0.95
+  },
+  "across_teams": {
+   "share_and_margin": 0.34,
+   "count_and_margin": 0.16
+  }
+ }
+}
