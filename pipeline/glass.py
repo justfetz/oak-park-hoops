@@ -365,8 +365,14 @@ def compute(db: Path, first: str | None = None, last: str | None = None) -> dict
             split["of"] += 1
             split["glass_won"] += bool(boarder["won"])
     split["shooting_won"] = split["of"] - split["glass_won"]
+
+    def side(won: bool) -> dict:                                 # missed shots are where offensive rebounds come from
+        mine = [r for r in usable if bool(r["won"]) == won]
+        return {"missed_shots_per_game": round((total("fga", mine) - total("fgm", mine)) / len(mine), 1),
+                "offensive_rebounds_per_game": round(total("orb", mine) / len(mine), 1)} if mine else {}
+
     result["decides"] = {
-        "factors": table, "same_team_won_both": both, "split": split, "weights": weights(games),
+        "factors": table, "same_team_won_both": both, "split": split, "winners": side(True), "losers": side(False), "weights": weights(games),
         "across_teams": {
             "share_and_margin": correlation([exact[t] for t in order], [per_game[t]["margin"] for t in order]),
             "count_and_margin": correlation([per_game[t]["offensive_rebounds_per_game"] for t in order], [per_game[t]["margin"] for t in order]),
