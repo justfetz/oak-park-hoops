@@ -1,4 +1,4 @@
-"""Offline checks for load_games.py, ask.py, on_off.py and resolutions.py. No network.
+"""Offline checks for load_games.py, ask.py, on_off.py, resolutions.py and glass.py. No network.
 
     python pipeline/test_load_games.py
 
@@ -13,11 +13,13 @@ import copy
 import io
 import json
 import tempfile
+from statistics import pstdev as statistics_pstdev
 from pathlib import Path
 
 import duckdb
 
 import ask
+import glass
 import load_games as lg
 import on_off
 import resolutions
@@ -297,6 +299,86 @@ def test_resolutions_picks_the_biggest_gap():
     assert (by_team["B"]["z"], by_team["A"]["z"], by_team["D"]["z"]) == (1.73, 1.72, 0.0)
     assert [row["team"] for row in picked] == ["B", "A", "D", "C"], "the biggest gap comes first"
     assert skipped == ["opp_fastbreak", "opp_second", "opp_fta", "three_pct", "fastbreak", "paint", "assisted_pct"]
+
+
+def play(team: str | None, kind: str, sub: str | None = None, made: bool = False, points: int = 0, fastbreak: bool = False, no_person: bool = False) -> glass.Play:
+    return glass.Play(team, kind, sub, made, points, fastbreak, no_person)
+
+
+def test_glass_second_chances():
+    miss, board, team_board = (lambda t: play(t, "2pt")), (lambda t: play(t, "rebound", "offensive")), (lambda t: play(t, "rebound", "offensive", no_person=True))
+    sequence = [
+        miss("A"), board("A"), play("A", "2pt", made=True, points=2),                                   # one board, two points
+        miss("B"), board("B"), miss("B"), board("B"), play("B", "3pt", made=True, points=3),             # two boards in one possession...
+        play("B", "freethrow", "1 of 1", made=True, points=1),                                            # ...and the free throw after the basket counts
+        miss("A"), team_board("A"), play("A", "2pt", made=True, points=2),                                # a rebound credited to the team is not counted
+        miss("B"), board("B"), play("B", "turnover"),                                                     # a board that came to nothing
+        miss("A"), board("A"), play("A", "freethrow", "1 of 2", made=True, points=1), play("A", "freethrow", "2 of 2"),
+        board("A"), miss("A"), play("B", "rebound", "defensive"),                                         # a missed last free throw, rebounded, keeps it alive
+        play("B", "2pt", made=True, points=2),                                                            # the other team's basket is not a second chance
+    ]
+    assert glass.second_chances(sequence) == (4, 6, 7), "four possessions kept alive, six boards, seven points"
+    assert glass.second_chances([miss("A"), board("A"), play(None, "period", "end"), play("A", "2pt", made=True, points=2)]) == (1, 1, 0), "the period ends it"
+    assert [glass.final_free_throw(s) for s in ("1 of 2", "2 of 2", "1 of 1", "2 of 3", "3 of 3", None)] == [False, True, True, False, True, False]
+
+
+def test_glass_run_outs():
+    other = {"A": "B", "B": "A"}
+    miss, board = (lambda t: play(t, "3pt")), (lambda t: play(t, "rebound", "defensive"))
+    sequence = [
+        miss("A"), board("B"), play("B", "2pt", made=True, points=2, fastbreak=True),                     # a run-out that scored
+        miss("B"), board("A"), play("A", "3pt"),                                                           # the next shot was not a fast break
+        miss("A"), board("B"), play("B", "timeout"), play("B", "2pt", made=True, points=2, fastbreak=True),  # a timeout ends the look
+        miss("A"), play("B", "rebound", "defensive", no_person=True), play("B", "2pt", made=True, points=2, fastbreak=True),  # team rebound: the ball was dead
+        miss("A"), board("B"), play("B", "freethrow", "1 of 2", made=True, points=1, fastbreak=True), play("B", "freethrow", "2 of 2", fastbreak=True),
+        miss("A"), board("B"), play("B", "2pt", made=True, points=2, fastbreak=True), play("B", "freethrow", "1 of 1", made=True, points=1, fastbreak=True),
+        miss("B"), board("A"), play("A", "turnover"), play("A", "2pt", made=True, points=2, fastbreak=True),
+    ]
+    found = glass.run_outs(sequence, other)
+    assert found["A"] == [4, 3, 6], "A lost four rebounds to a player; three became fast-break chances worth six points"
+    assert found["B"] == [2, 0, 0], "B lost two; neither became a fast-break chance"
+
+
+def test_glass_who_won():
+    def side(won, shooting, glass_share, turnovers, free_throws, extra, count):
+        return {"won": won, "m": {"shooting": shooting, "glass": glass_share, "turnovers": turnovers, "free_throws": free_throws, "extra": extra, "count": count}}
+    games = {
+        "one": [side(True, 0.55, 0.30, 0.10, 0.20, 3, 12), side(False, 0.50, 0.25, 0.15, 0.25, 1, 14)],
+        "two": [side(False, 0.48, 0.35, 0.12, 0.20, 5, 15), side(True, 0.56, 0.20, 0.12, 0.20, 0, 9)],
+        "no box score": [side(True, 0.5, 0.3, 0.1, 0.2, 1, 10) | {"m": {}}, side(False, 0.4, 0.2, 0.1, 0.2, 0, 9)],
+    }
+    table = {row["key"]: (row["won"], row["of"]) for row in glass.who_won(games)}
+    assert table == {"shooting": (2, 2), "free_throws": (0, 1), "turnovers": (1, 1), "glass": (1, 2), "extra": (1, 2), "count": (0, 2)}, \
+        "a lower turnover rate is the better one; equal numbers and missing box scores are left out"
+
+
+def test_glass_weights():
+    assert [round(x, 6) for x in glass.solve([[2.0, 1.0], [1.0, 3.0]], [3.0, 5.0])] == [0.8, 1.4]
+    games, edges = {}, []
+    for i in range(40):
+        e = [((i * 7) % 11 - 5) / 100, ((i * 3) % 7 - 3) / 100, ((i * 5) % 13 - 6) / 100, ((i * 2) % 5 - 2) / 100]
+        edges.append(e)
+        home = {"is_home": True, "margin": 200 * e[0] - 100 * e[1] + 50 * e[2] + 20 * e[3], "m": dict(zip(("shooting", "turnovers", "glass", "free_throws"), e))}
+        away = {"is_home": False, "margin": -home["margin"], "m": dict.fromkeys(("shooting", "turnovers", "glass", "free_throws"), 0.0)}
+        games[str(i)] = [away, home]
+    fitted = glass.weights(games)
+    spread = [statistics_pstdev(column) for column in zip(*edges)]
+    assert fitted["games"] == 40 and fitted["r2"] == 1.0
+    assert fitted["points_per_edge"] == {"shooting": round(200 * spread[0], 1), "turnovers": round(100 * spread[1], 1), "glass": round(50 * spread[2], 1), "free_throws": round(20 * spread[3], 1)}, \
+        "the fit recovers the points that go with one standard deviation of each edge"
+    assert glass.weights({k: games[k] for k in list(games)[:10]}) is None, "too few games to fit"
+
+
+def test_glass_on_the_invented_game():
+    with tempfile.TemporaryDirectory() as folder:
+        db = Path(folder) / "w.duckdb"
+        lg.build(write_raw(Path(folder)), db)
+        result = glass.compute(db)
+        assert (result["from"], result["through"], result["games"]) == ("2026-12-29", "2026-12-29", 1)
+        assert "league" not in result and "note" in result, "the invented box score has no offensive rebounds, so nothing is reported"
+        assert glass.compute(db, first="2027-01-01")["games"] == 0
+    assert glass.differences({"a": 1, "b": [{"c": 2.0}]}, {"a": 1, "b": [{"c": 2.0}]}) == []
+    assert glass.differences({"a": 1, "b": [{"c": 2.0}]}, {"a": 1, "b": [{"c": 2.5}]}) == ["b[0].c: saved 2.0, now 2.5"]
 
 
 def run_ask(*arguments: str) -> tuple[int, str]:
