@@ -322,6 +322,7 @@ def compute(db: Path, first: str | None = None, last: str | None = None) -> dict
         "chance_pct": round(100 * lost[1] / lost[0], 1) if lost[0] else None,
         "points_per_100": round(100 * lost[2] / lost[0], 1) if lost[0] else None,
         "fastbreak_points": fastbreak_points,
+        "fastbreak_points_in_box_scores": total("fastbreak"),
         "after_rebound_pct": round(100 * lost[2] / fastbreak_points, 1) if fastbreak_points else None,
         "after_turnover_pct": round(100 * fastbreak_from_turnovers / fastbreak_points, 1) if fastbreak_points else None,
     }
